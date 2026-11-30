@@ -1,0 +1,30 @@
+import express from 'express';
+import cors from 'cors';
+import { connectDb } from './config/db';
+import { connectRedis } from './config/redis';
+import { env } from './config/env';
+import { authRouter } from './routes/auth';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'storybook-backend' }));
+
+app.use('/api/auth', authRouter);
+
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error' });
+});
+
+async function main() {
+  await connectDb();
+  await connectRedis();
+  app.listen(env.port, () => console.log(`Backend listening on ${env.port}`));
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
