@@ -4,6 +4,7 @@ import { LandingPage } from './pages/LandingPage';
 import { SignupPage } from './pages/SignupPage';
 import { StoriesPage } from './pages/StoriesPage';
 import { MemoryBooksPage } from './pages/MemoryBooksPage';
+import { LoginPage } from './pages/LoginPage';
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -33,7 +34,13 @@ const memoryBooksRoute = createRoute({
   component: () => <MemoryBooksPage />,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, signupRoute, storiesRoute, memoryBooksRoute]);
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: () => <LoginPage />,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, signupRoute, storiesRoute, memoryBooksRoute, loginRoute]);
 
 export const router = createRouter({ routeTree });
 
