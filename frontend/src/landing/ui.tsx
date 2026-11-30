@@ -122,9 +122,9 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ href = '#top' }: { href?: string }) {
   return (
-    <a className="anc-logo" aria-label="Ancestorii home" href={href}>
+    <a className="anc-logo" aria-label="StoryBook home" href={href}>
       <LogoMark className="anc-logo-mark" />
-      Ancestorii
+      StoryBook
     </a>
   );
 }
@@ -142,10 +142,10 @@ export function AppBadges({ variant = 'black' }: { variant?: 'black' | 'white' }
   return (
     <div className="anc-badges">
       <a href="https://apps.apple.com/app/id6784750387" target="_blank" rel="noopener noreferrer">
-        <img src={variant === 'white' ? 'https://www.ancestorii.com/badges/white.svg' : 'https://www.ancestorii.com/badges/black.svg'} alt="Download Ancestorii on the App Store" width={132} height={44} loading="lazy" />
+        <img src={variant === 'white' ? 'https://www.ancestorii.com/badges/white.svg' : 'https://www.ancestorii.com/badges/black.svg'} alt="Download StoryBook on the App Store" width={132} height={44} loading="lazy" />
       </a>
       <a href="https://play.google.com/store/apps/details?id=com.ancestorii.app" target="_blank" rel="noopener noreferrer">
-        <img src="https://www.ancestorii.com/badges/google.svg" alt="Get Ancestorii on Google Play" width={148} height={44} loading="lazy" />
+        <img src="https://www.ancestorii.com/badges/google.svg" alt="Get StoryBook on Google Play" width={148} height={44} loading="lazy" />
       </a>
     </div>
   );

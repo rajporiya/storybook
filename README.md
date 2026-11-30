@@ -1,6 +1,6 @@
 # StoryBook
 
-A family storytelling platform (clone of ancestorii.com) built with React + Tailwind + MUI + TanStack Router (frontend) and Node/Express + MongoDB + Redis (backend).
+A family storytelling platform built with React + Tailwind + MUI + TanStack Router (frontend) and Node/Express + MongoDB + Redis (backend).
 
 ## Frontend
 ```

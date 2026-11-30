@@ -1,4 +1,4 @@
-// Content and media used by the Ancestorii-style landing page.
+// Content and media used by the StoryBook-style landing page.
 // Images are the original public assets, served through the reference CDN.
 
 const img = (path: string, w = 640) =>
@@ -45,17 +45,17 @@ export const reviews = [
   {
     color: 'var(--c2)', name: 'Andrea', place: 'Dudley, UK', city: 'Dudley, United Kingdom', dot: 'var(--c2)',
     quote: 'I recently lost my dad, so this book became incredibly special. It captured the essence of him and the life he lived. Our family will treasure it for years to come.',
-    src: 'https://www.ancestorii.com/_next/image?url=%2Ftestimonial4.png&w=640&q=75', alt: 'Andrea holding her printed Ancestorii Memory Book about her dad', pos: '50% 40%',
+    src: 'https://www.ancestorii.com/_next/image?url=%2Ftestimonial4.png&w=640&q=75', alt: 'Andrea holding her printed StoryBook Memory Book about her dad', pos: '50% 40%',
   },
   {
     color: 'var(--c0)', name: 'Alison', place: 'Nevada, US', city: 'Nevada, United States', dot: 'var(--c0)',
-    quote: 'I walked past my dad’s room and caught him looking through his memory book again. That’s the third time this week. Ancestorii helped me turn years of photos into something he genuinely treasures.',
-    src: 'https://www.ancestorii.com/_next/image?url=%2FTestimonial2.png&w=640&q=75', alt: 'Alison and her dad holding his printed Ancestorii Memory Book', pos: '50% 30%',
+    quote: 'I walked past my dad’s room and caught him looking through his memory book again. That’s the third time this week. StoryBook helped me turn years of photos into something he genuinely treasures.',
+    src: 'https://www.ancestorii.com/_next/image?url=%2FTestimonial2.png&w=640&q=75', alt: 'Alison and her dad holding his printed StoryBook Memory Book', pos: '50% 30%',
   },
   {
     color: 'var(--c1)', name: 'Nicole', place: 'Nampa, US', city: 'Nampa, United States', dot: 'var(--c1)',
-    quote: 'In my case, I have external hard drives full of photos I never get to see, but Ancestorii finally gave those memories a place where they can be easily enjoyed and shared.',
-    src: 'https://www.ancestorii.com/_next/image?url=%2Ftestimonial1.png&w=640&q=75', alt: 'Looking through a printed Ancestorii Memory Book together', pos: '50% 35%',
+    quote: 'In my case, I have external hard drives full of photos I never get to see, but StoryBook finally gave those memories a place where they can be easily enjoyed and shared.',
+    src: 'https://www.ancestorii.com/_next/image?url=%2Ftestimonial1.png&w=640&q=75', alt: 'Looking through a printed StoryBook Memory Book together', pos: '50% 35%',
   },
 ];
 
@@ -180,7 +180,7 @@ export const heirloomFacts = [
 export const faqs = [
   {
     q: 'Who can see our family’s memories?',
-    a: 'Only the people you invite into your family. Everyone in it sees everything in it, and nobody outside it can open your memories: not other Ancestorii users, not search engines and not readers of Our Stories. A member can choose to share one memory by a link from the app. Whoever has the link sees only its title, who wrote it and your family’s name, never its words, photos, videos or voice notes, and the link never lets anyone join your family. The link works for 30 days, until someone in the family stops sharing it, or until the memory is deleted. Nothing goes public unless you choose to publish it on Our Stories.',
+    a: 'Only the people you invite into your family. Everyone in it sees everything in it, and nobody outside it can open your memories: not other StoryBook users, not search engines and not readers of Our Stories. A member can choose to share one memory by a link from the app. Whoever has the link sees only its title, who wrote it and your family’s name, never its words, photos, videos or voice notes, and the link never lets anyone join your family. The link works for 30 days, until someone in the family stops sharing it, or until the memory is deleted. Nothing goes public unless you choose to publish it on Our Stories.',
   },
   { q: 'Is it free to start?', a: 'Yes. You can start for free with no card needed, and joining a family is free too. The free plan gives your family 1GB of shared space and unlimited albums, timelines, capsules and loved ones. Premium adds more space and longer videos, and one plan covers the whole family, not each person.' },
   { q: 'What do the app and the website each do?', a: 'One account works on both, with the same email and password, and what your family adds in one place is there in the other. My Family is on both, so you can share memories and photos and send questions on either. The app is free on iPhone and Android. You can get Premium on either. The website is also where you redeem rewards and order Memory Books, canvas prints and acrylic prints.' },
@@ -189,9 +189,9 @@ export const faqs = [
 ];
 
 export const footerCols = [
-  { dot: 'var(--c0)', title: 'Product', links: ['How It Works', 'All Features', 'Memory Books', 'Canvas Prints', 'Acrylic Prints', 'Pricing', 'Why Ancestorii Exists'] },
+  { dot: 'var(--c0)', title: 'Product', links: ['How It Works', 'All Features', 'Memory Books', 'Canvas Prints', 'Acrylic Prints', 'Pricing', 'Why StoryBook Exists'] },
   { dot: 'var(--c1)', title: 'Features', links: ['My Family feed', 'Family questions', 'Loved Ones', 'Photo albums', 'Family timeline', 'Time capsules', 'Family library', 'Voice notes', 'Invite family', 'Writing help', 'Our Stories'] },
-  { dot: 'var(--c2)', title: 'Compare', links: ['Compare platforms', 'Storyworth alternative', 'Remento alternative', 'Best family memory apps', 'Ancestorii vs Ancestry', 'Ancestorii vs Google Photos', 'Ancestorii vs iCloud Albums', 'Ancestorii vs WhatsApp', 'Ancestorii vs Facebook Groups', 'Ancestorii vs Tinybeans'] },
+  { dot: 'var(--c2)', title: 'Compare', links: ['Compare platforms', 'Storyworth alternative', 'Remento alternative', 'Best family memory apps', 'StoryBook vs Ancestry', 'StoryBook vs Google Photos', 'StoryBook vs iCloud Albums', 'StoryBook vs WhatsApp', 'StoryBook vs Facebook Groups', 'StoryBook vs Tinybeans'] },
   { dot: 'var(--c3)', title: 'Discover', links: ['Our Stories', 'Browse by topic', 'What is a digital legacy?', 'What is a living library?', 'Family stories', 'Food and Recipes stories', 'Childhood stories', 'Love stories', 'Life Lessons stories', 'Traditions stories', 'Travel stories'] },
   { dot: 'var(--c0)', title: 'Guides', links: ['All guides', 'Photos and archives', 'Voices and stories', 'Questions to ask', 'Remembrance', 'Time capsules and legacy', 'Gifts and occasions', 'Family history'] },
 ];

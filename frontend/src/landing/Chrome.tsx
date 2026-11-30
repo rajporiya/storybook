@@ -173,7 +173,7 @@ export function Footer() {
           </div>
         </div>
         <div className="anc-footer-bottom">
-          <span className="anc-copy">© 2026 Ancestorii™. All rights reserved.</span>
+          <span className="anc-copy">© 2026 StoryBook. All rights reserved.</span>
           <nav className="anc-legal" aria-label="Company">
             <a className="anc-footer-link" href="#top">
               Privacy Policy
@@ -201,7 +201,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="anc-social"
-                aria-label="Ancestorii on Instagram"
+                aria-label="StoryBook on Instagram"
               >
                 <Instagram />
               </a>
@@ -210,7 +210,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="anc-social"
-                aria-label="Ancestorii on Facebook"
+                aria-label="StoryBook on Facebook"
               >
                 <Facebook />
               </a>

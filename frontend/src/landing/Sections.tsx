@@ -94,7 +94,7 @@ function DotList({ items }: { items: { dot: string; strong: string; text: ReactN
 /* ------------------------------------------------------------------ */
 export function Trust() {
   return (
-    <section className="anc-trust" aria-label="Why families choose Ancestorii">
+    <section className="anc-trust" aria-label="Why families choose StoryBook">
       <div className="anc-wrap">
         <ul className="anc-trust-facts">
           <li style={{ ['--dot' as string]: 'var(--c0)' }}>Free to start, no card needed</li>
@@ -191,7 +191,7 @@ export function MyFamily() {
           </div>
           <figcaption className="anc-mf-caption">
             <span className="anc-mf-caption-quote">She still says she won the snowball fight.</span>
-            <span className="anc-mf-caption-by">Dante, who built Ancestorii, with his sister&nbsp;· March&nbsp;2010</span>
+            <span className="anc-mf-caption-by">Dante, who built StoryBook, with his sister&nbsp;· March&nbsp;2010</span>
           </figcaption>
         </figure>
 
@@ -305,7 +305,7 @@ export function Questions() {
       </h2>
       <p className="anc-questions-lead">
         <span className="anc-lead-full">
-          Pick one of 46 ready-made questions, on the website or in the Ancestorii app, and send it to Mum,
+          Pick one of 46 ready-made questions, on the website or in the StoryBook app, and send it to Mum,
           Grandad or anyone in the family. They answer in their own words, and it lands in My Family. You get an
           email when they do.
         </span>
@@ -331,7 +331,7 @@ export function Questions() {
           <div className="anc-notes">
             <p className="anc-note" style={{ ['--dot' as string]: 'var(--c0)' }}>
               <span>
-                <strong>No answer after a day?</strong> Family members already on Ancestorii get one gentle
+                <strong>No answer after a day?</strong> Family members already on StoryBook get one gentle
                 reminder, and sending a question by link can invite someone new into the family.
               </span>
             </p>
@@ -577,7 +577,7 @@ export function Voices() {
               jokes before she even gets to the punchline.
             </p>
           </blockquote>
-          <p className="anc-voices-quote-by">Dante Leon, who built Ancestorii</p>
+          <p className="anc-voices-quote-by">Dante Leon, who built StoryBook</p>
         </div>
 
         <div className="anc-capsules" id="capsules">
@@ -621,11 +621,11 @@ export function Stories() {
         </h2>
         <p className="anc-head-lead">
           <span className="anc-lead-full">
-            Our Stories is the public side of Ancestorii. Anyone can read it free, without an account, and you
+            Our Stories is the public side of StoryBook. Anyone can read it free, without an account, and you
             choose which of your stories go on it.
           </span>
           <span className="anc-lead-short">
-            The public side of Ancestorii. Free to read, and you choose what goes on it.
+            The public side of StoryBook. Free to read, and you choose what goes on it.
           </span>
         </p>
       </div>
@@ -908,10 +908,10 @@ export function FinalCTA() {
           <div className="anc-cta-badges">
             <div className="anc-badges">
               <a href="https://apps.apple.com/app/id6784750387" target="_blank" rel="noopener noreferrer">
-                <img src={appBadges.white} alt="Download Ancestorii on the App Store" width={132} height={44} loading="lazy" />
+                <img src={appBadges.white} alt="Download StoryBook on the App Store" width={132} height={44} loading="lazy" />
               </a>
               <a href="https://play.google.com/store/apps/details?id=com.ancestorii.app" target="_blank" rel="noopener noreferrer">
-                <img src={appBadges.google} alt="Get Ancestorii on Google Play" width={148} height={44} loading="lazy" />
+                <img src={appBadges.google} alt="Get StoryBook on Google Play" width={148} height={44} loading="lazy" />
               </a>
             </div>
           </div>
