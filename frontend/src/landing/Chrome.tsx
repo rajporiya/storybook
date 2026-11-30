@@ -5,7 +5,7 @@ import { Logo, MenuIcon, XIcon, AppBadges } from './ui';
 const nav = [
   { label: 'Our Stories', href: '/stories', dot: 'var(--c0)' },
   { label: 'How It Works', href: '/#how', dot: 'var(--c1)' },
-  { label: 'Memory Books', href: '/#heirlooms', dot: 'var(--c2)' },
+  { label: 'Memory Books', href: '/memory-books', dot: 'var(--c2)' },
   { label: 'Pricing', href: '/#get-started', dot: 'var(--c3)' },
 ];
 
@@ -140,7 +140,10 @@ function FooterGroup({ col }: { col: (typeof footerCols)[number] }) {
       <ul className="anc-group-list">
         {col.links.map((link) => (
           <li key={link}>
-            <a className="anc-footer-link" href={link === 'Our Stories' ? '/stories' : '/#top'}>
+            <a
+              className="anc-footer-link"
+              href={link === 'Our Stories' ? '/stories' : link === 'Memory Books' ? '/memory-books' : '/#top'}
+            >
               {link}
             </a>
           </li>

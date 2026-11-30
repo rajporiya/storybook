@@ -801,7 +801,7 @@ export function Heirlooms() {
                 <p className="anc-heirloom-price">
                   From {product.price} <span>plus delivery</span>
                 </p>
-                <a className="anc-heirloom-more" href="#heirlooms">
+                <a className="anc-heirloom-more" href={isBooks ? '/memory-books' : '#heirlooms'}>
                   {product.cta} <ArrowRight size={15} />
                 </a>
               </div>
@@ -825,7 +825,7 @@ export function Heirlooms() {
         Premium discount rather than adding to it. Delivery still applies.
       </p>
       <div className="anc-heirloom-cta">
-        <a className="anc-btn-outline" href="#heirlooms">
+        <a className="anc-btn-outline" href="/memory-books">
           Explore Memory Books
           <ArrowRight size={18} />
         </a>

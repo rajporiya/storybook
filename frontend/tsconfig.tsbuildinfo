@@ -1,1 +1,34 @@
-{"root":["./src/main.tsx","./src/router.tsx","./src/components/albumssection.tsx","./src/components/faqsection.tsx","./src/components/finalcta.tsx","./src/components/footer.tsx","./src/components/header.tsx","./src/components/heirloomssection.tsx","./src/components/hero.tsx","./src/components/howitworks.tsx","./src/components/myfamilysection.tsx","./src/components/ourstoriessection.tsx","./src/components/questionssection.tsx","./src/components/testimonials.tsx","./src/components/timelinessection.tsx","./src/components/voicecapsulessection.tsx","./src/landing/chrome.tsx","./src/landing/hero.tsx","./src/landing/landingpage.tsx","./src/landing/sections.tsx","./src/landing/data.ts","./src/landing/ui.tsx","./src/pages/landingpage.tsx","./src/pages/signuppage.tsx","./src/pages/storiespage.tsx","./src/schemas/auth.ts","./src/store/useappstore.ts"],"errors":true,"version":"5.9.3"}
+{
+  "root": [
+    "./src/main.tsx",
+    "./src/router.tsx",
+    "./src/components/albumssection.tsx",
+    "./src/components/faqsection.tsx",
+    "./src/components/finalcta.tsx",
+    "./src/components/footer.tsx",
+    "./src/components/header.tsx",
+    "./src/components/heirloomssection.tsx",
+    "./src/components/hero.tsx",
+    "./src/components/howitworks.tsx",
+    "./src/components/myfamilysection.tsx",
+    "./src/components/ourstoriessection.tsx",
+    "./src/components/questionssection.tsx",
+    "./src/components/testimonials.tsx",
+    "./src/components/timelinessection.tsx",
+    "./src/components/voicecapsulessection.tsx",
+    "./src/landing/chrome.tsx",
+    "./src/landing/hero.tsx",
+    "./src/landing/landingpage.tsx",
+    "./src/landing/sections.tsx",
+    "./src/landing/data.ts",
+    "./src/landing/ui.tsx",
+    "./src/pages/landingpage.tsx",
+    "./src/pages/memorybookspage.tsx",
+    "./src/pages/signuppage.tsx",
+    "./src/pages/storiespage.tsx",
+    "./src/schemas/auth.ts",
+    "./src/store/useappstore.ts"
+  ],
+  "errors": true,
+  "version": "5.9.3"
+}

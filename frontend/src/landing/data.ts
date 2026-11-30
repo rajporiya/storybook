@@ -31,7 +31,7 @@ export const featureTiles = [
   { href: '#voices', color: 'var(--c1)', fg: '#fff', title: 'Voice notes', line: 'Keep how they sounded, not just how they looked' },
   { href: '#voices', color: 'var(--c0)', fg: 'var(--ink)', title: 'Capsules', line: 'Photos, a letter and voices, sealed until the day you choose' },
   { href: '/stories', color: 'var(--c3)', fg: 'var(--ink)', title: 'Our Stories', line: 'Real family stories, free for anyone to read' },
-  { href: '#heirlooms', color: 'var(--c2)', fg: 'var(--ink)', title: 'Memory Books and prints', line: 'Printed from your photos and posted to your door' },
+  { href: '/memory-books', color: 'var(--c2)', fg: 'var(--ink)', title: 'Memory Books and prints', line: 'Printed from your photos and posted to your door' },
 ];
 
 export const perspectiveCards = [

@@ -3,6 +3,7 @@ import { createRouter, createRoute, createRootRoute } from '@tanstack/react-rout
 import { LandingPage } from './pages/LandingPage';
 import { SignupPage } from './pages/SignupPage';
 import { StoriesPage } from './pages/StoriesPage';
+import { MemoryBooksPage } from './pages/MemoryBooksPage';
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -26,7 +27,13 @@ const storiesRoute = createRoute({
   component: () => <StoriesPage />,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, signupRoute, storiesRoute]);
+const memoryBooksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/memory-books',
+  component: () => <MemoryBooksPage />,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, signupRoute, storiesRoute, memoryBooksRoute]);
 
 export const router = createRouter({ routeTree });
 
