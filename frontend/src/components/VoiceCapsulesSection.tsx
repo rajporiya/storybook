@@ -1,4 +1,4 @@
-import { Container, Box, Typography, Grid, Card, CardContent, List, ListItem, ListItemIcon, ListItemText } from '@mui/material';
+import { Container, Box, Typography, Grid, Card, CardContent, List, ListItem, ListItemIcon, ListItemText, Chip } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 
 export function VoiceCapsulesSection() {
