@@ -631,7 +631,7 @@ export function Stories() {
       </div>
 
       <div className="anc-story-grid">
-        <a className="anc-story-lead" href="#stories" style={{ ['--frame' as string]: 'var(--c0)' }}>
+        <a className="anc-story-lead" href="/stories" style={{ ['--frame' as string]: 'var(--c0)' }}>
           <div className="anc-story-frame anc-story-frame-lead">
             <div className="anc-story-photo">
               <img className="anc-cover" src={storiesLead.src} alt="" loading="lazy" />
@@ -653,7 +653,7 @@ export function Stories() {
 
         <div className="anc-story-list">
           {storiesSide.map((story) => (
-            <a className="anc-story-item" href="#stories" key={story.title} style={{ ['--frame' as string]: story.dot }}>
+            <a className="anc-story-item" href="/stories" key={story.title} style={{ ['--frame' as string]: story.dot }}>
               <div className="anc-story-frame">
                 <div className="anc-story-photo">
                   <img className="anc-cover" src={story.src} alt="" loading="lazy" />
@@ -701,7 +701,7 @@ export function Stories() {
               →
             </span>
           </a>
-          <a className="anc-btn-outline" href="#stories">
+          <a className="anc-btn-outline" href="/stories">
             Read Our Stories
           </a>
         </div>

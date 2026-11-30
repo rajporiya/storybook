@@ -3,10 +3,10 @@ import { footerCols } from './data';
 import { Logo, MenuIcon, XIcon, AppBadges } from './ui';
 
 const nav = [
-  { label: 'Our Stories', href: '#stories', dot: 'var(--c0)' },
-  { label: 'How It Works', href: '#how', dot: 'var(--c1)' },
-  { label: 'Memory Books', href: '#heirlooms', dot: 'var(--c2)' },
-  { label: 'Pricing', href: '#get-started', dot: 'var(--c3)' },
+  { label: 'Our Stories', href: '/stories', dot: 'var(--c0)' },
+  { label: 'How It Works', href: '/#how', dot: 'var(--c1)' },
+  { label: 'Memory Books', href: '/#heirlooms', dot: 'var(--c2)' },
+  { label: 'Pricing', href: '/#get-started', dot: 'var(--c3)' },
 ];
 
 export function Header() {
@@ -29,7 +29,7 @@ export function Header() {
   return (
     <header className="anc-header">
       <div className="anc-header-inner">
-        <Logo href="#top" />
+        <Logo href="/" />
         <nav className="anc-nav" aria-label="Main">
           {nav.map((item) => (
             <a className="anc-nav-link" href={item.href} key={item.label}>
@@ -59,7 +59,7 @@ export function Header() {
       <div className="anc-menu-overlay" data-open={open ? 'true' : 'false'} aria-hidden={!open}>
         <div className="anc-menu-panel" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="anc-menu-top">
-            <Logo href="#top" />
+            <Logo href="/" />
             <button type="button" className="anc-menu-btn" aria-label="Close menu" onClick={() => setOpen(false)}>
               <XIcon />
             </button>
@@ -140,7 +140,7 @@ function FooterGroup({ col }: { col: (typeof footerCols)[number] }) {
       <ul className="anc-group-list">
         {col.links.map((link) => (
           <li key={link}>
-            <a className="anc-footer-link" href="#top">
+            <a className="anc-footer-link" href={link === 'Our Stories' ? '/stories' : '/#top'}>
               {link}
             </a>
           </li>
@@ -156,7 +156,7 @@ export function Footer() {
       <div className="anc-wrap">
         <div className="anc-footer-top">
           <div className="anc-footer-brand">
-            <Logo href="#top" />
+            <Logo href="/" />
             <p className="anc-footer-tagline">Your family's greatest stories. Told together.</p>
             <p className="anc-footer-brandline">
               A private space for the people you invite, a public feed for the stories you choose to share,

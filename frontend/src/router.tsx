@@ -2,6 +2,7 @@ import { Outlet } from '@tanstack/react-router';
 import { createRouter, createRoute, createRootRoute } from '@tanstack/react-router';
 import { LandingPage } from './pages/LandingPage';
 import { SignupPage } from './pages/SignupPage';
+import { StoriesPage } from './pages/StoriesPage';
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -19,7 +20,13 @@ const signupRoute = createRoute({
   component: () => <SignupPage />,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, signupRoute]);
+const storiesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/stories',
+  component: () => <StoriesPage />,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, signupRoute, storiesRoute]);
 
 export const router = createRouter({ routeTree });
 
