@@ -258,7 +258,7 @@ export function Spinner({ label = 'Loading…' }: { label?: string }) {
   );
 }
 
-export function SectionLabel({ children, tone = '#FF2D87', right }: { children: ReactNode; tone?: string; right?: ReactNode }) {
+export function SectionLabel({ children, tone = '#a66b2e', right }: { children: ReactNode; tone?: string; right?: ReactNode }) {
   return (
     <div className="dash-section-head">
       <span className="dash-eyebrow"><span className="dash-dot" style={{ background: tone }} />{children}</span>

@@ -3,12 +3,12 @@
    ------------------------------------------------------------------ */
 
 .signup-page {
-  --c0: #ff2d87;
-  --c1: #2b4bff;
-  --c2: #ff7a1a;
-  --c3: #12d3ac;
-  --ink: #0a0a0f;
-  --hover: #f2f2f4;
+  --c0: #a66b2e;
+  --c1: #1746a2;
+  --c2: #d1a450;
+  --c3: #2e7d5b;
+  --ink: #091747;
+  --hover: #f4eddf;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -113,7 +113,7 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  color: #0a0a0f;
+  color: #091747;
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.04em;
@@ -253,7 +253,7 @@
 .signup-step {
   height: 6px;
   border-radius: 3px;
-  background: rgba(10, 10, 15, 0.1);
+  background: rgba(9, 23, 71, 0.1);
   transition: background-color 0.3s ease;
 }
 
@@ -297,7 +297,7 @@
   width: 100%;
   height: 58px;
   padding: 0 18px;
-  border: 1.5px solid rgba(10, 10, 15, 0.14);
+  border: 1.5px solid rgba(9, 23, 71, 0.14);
   border-radius: 16px;
   outline: none;
   background: #fff;
@@ -314,13 +314,13 @@
 }
 
 .signup-input::placeholder {
-  color: rgba(10, 10, 15, 0.42);
+  color: rgba(9, 23, 71, 0.42);
   font-weight: 500;
 }
 
 .signup-input:focus {
   border-color: var(--c0);
-  box-shadow: 0 0 0 4px rgba(255, 45, 135, 0.14);
+  box-shadow: 0 0 0 4px rgba(166, 107, 46, 0.14);
 }
 
 .signup-input-error,
@@ -346,7 +346,7 @@
   border-radius: 20px;
   background: var(--c1);
   color: #fff;
-  box-shadow: 0 24px 44px -28px rgba(10, 10, 15, 0.55);
+  box-shadow: 0 24px 44px -28px rgba(9, 23, 71, 0.55);
 }
 
 .signup-tag {
@@ -388,9 +388,9 @@
   align-items: flex-start;
   margin-bottom: 16px;
   padding: 12px 14px;
-  border: 1px solid rgba(43, 75, 255, 0.18);
+  border: 1px solid rgba(23, 70, 162, 0.18);
   border-radius: 14px;
-  background: #eef1ff;
+  background: #e6f0ff;
 }
 
 .signup-invite-dot {
@@ -414,7 +414,7 @@
   margin-top: 18px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: #ffe3ef;
+  background: #fdeaea;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.45;
@@ -430,7 +430,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border: 1.5px solid rgba(10, 10, 15, 0.14);
+  border: 1.5px solid rgba(9, 23, 71, 0.14);
   border-radius: 16px;
   background: #fff;
   color: var(--ink);
@@ -495,7 +495,7 @@
   content: '';
   flex: 1;
   height: 1.5px;
-  background: rgba(10, 10, 15, 0.1);
+  background: rgba(9, 23, 71, 0.1);
 }
 
 /* ---------------------------- password ----------------------------- */
@@ -548,7 +548,7 @@
 .signup-meter-bar {
   height: 6px;
   border-radius: 3px;
-  background: rgba(10, 10, 15, 0.1);
+  background: rgba(9, 23, 71, 0.1);
   transition: background-color 0.25s ease;
 }
 
@@ -628,7 +628,7 @@
   font-weight: 700;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 22px 40px -22px rgba(10, 10, 15, 0.7);
+  box-shadow: 0 22px 40px -22px rgba(9, 23, 71, 0.7);
   transition: transform 0.2s ease;
 }
 
@@ -712,7 +712,7 @@
   padding: 8px;
   border-radius: 26px;
   background: var(--card);
-  box-shadow: 0 34px 60px -30px rgba(10, 10, 15, 0.55);
+  box-shadow: 0 34px 60px -30px rgba(9, 23, 71, 0.55);
   will-change: transform;
   animation: signup-float var(--float-dur, 10.5s) ease-in-out var(--float-delay, 0s) infinite;
 }
@@ -758,7 +758,7 @@
   border-radius: 26px;
   background: var(--card);
   color: var(--fg);
-  box-shadow: 0 34px 60px -30px rgba(10, 10, 15, 0.55);
+  box-shadow: 0 34px 60px -30px rgba(9, 23, 71, 0.55);
   will-change: transform;
   animation: signup-float var(--float-dur, 12.5s) ease-in-out var(--float-delay, 0s) infinite;
 }

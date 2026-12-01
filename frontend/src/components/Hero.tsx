@@ -1,7 +1,7 @@
 import { Container, Box, Typography, Button, Stack, Chip } from '@mui/material';
 export function Hero() {
   return (
-    <Box sx={{ background: 'linear-gradient(180deg, #faf7f2 0%, #f0e8da 100%)', py: { xs: 6, md: 10 } }}>
+    <Box sx={{ background: 'linear-gradient(180deg, #fbf6ec 0%, #f0e8da 100%)', py: { xs: 6, md: 10 } }}>
       <Container maxWidth="lg">
         <Box sx={{ textAlign: 'center', maxWidth: 820, mx: 'auto' }}>
           <Typography variant="h2" sx={{ fontWeight: 700, color: '#2b2014', mb: 2, fontSize: { xs: '2.2rem', md: '3.4rem' } }}>

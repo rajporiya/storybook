@@ -6,18 +6,18 @@ export type HeroCard =
   | { kind: 'quote'; color: string; fg: string; text: string; who: string };
 
 export const heroCards: HeroCard[] = [
-  { kind: 'photo', color: '#FF2D87', fg: '#FFFFFF', label: 'Krishna with the cows', src: '/krishna/krishna-with-cow.jpg' },
-  { kind: 'quote', color: '#2B4BFF', fg: '#FFFFFF', text: 'Whenever righteousness declines, I arise.', who: 'Lord Krishna · Bhagavad Gita' },
-  { kind: 'photo', color: '#FF7A1A', fg: '#FFFFFF', label: 'Krishna lifts Govardhan', src: '/krishna/krishna-govardhan.jpg' },
-  { kind: 'quote', color: '#FF2D87', fg: '#0A0A0F', text: 'The soul is never born and never dies.', who: 'Lord Krishna · Bhagavad Gita' },
-  { kind: 'photo', color: '#12D3AC', fg: '#FFFFFF', label: 'Nanda carries baby Krishna', src: '/krishna/krishna-nanda-yashoda-baby.jpg' },
-  { kind: 'quote', color: '#0A0A0F', fg: '#FFFFFF', text: 'Yoga is the journey of the self, through the self, to the self.', who: 'Lord Krishna · Bhagavad Gita' },
-  { kind: 'photo', color: '#2B4BFF', fg: '#FFFFFF', label: 'Krishna among the gopis', src: '/krishna/krishna-flute-vrindavan.jpg' },
-  { kind: 'quote', color: '#FF7A1A', fg: '#0A0A0F', text: 'Whatever you do, do it as an offering to me.', who: 'Lord Krishna · Bhagavad Gita' },
-  { kind: 'photo', color: '#FF2D87', fg: '#FFFFFF', label: 'Krishna and Radha', src: '/krishna/krishna-radha-spring.jpg' },
-  { kind: 'quote', color: '#12D3AC', fg: '#0A0A0F', text: 'A person can rise through the efforts of their own mind.', who: 'Lord Krishna · Bhagavad Gita' },
-  { kind: 'photo', color: '#FF7A1A', fg: '#FFFFFF', label: 'The flute player', src: '/krishna/krishna-flute-player.jpg' },
-  { kind: 'quote', color: '#2B4BFF', fg: '#FFFFFF', text: 'Set your heart upon your work, but never on its reward.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#a66b2e', fg: '#FFFFFF', label: 'Krishna with the cows', src: '/krishna/krishna-with-cow.jpg' },
+  { kind: 'quote', color: '#1746a2', fg: '#FFFFFF', text: 'Whenever righteousness declines, I arise.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#d1a450', fg: '#FFFFFF', label: 'Krishna lifts Govardhan', src: '/krishna/krishna-govardhan.jpg' },
+  { kind: 'quote', color: '#a66b2e', fg: '#091747', text: 'The soul is never born and never dies.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#2e7d5b', fg: '#FFFFFF', label: 'Nanda carries baby Krishna', src: '/krishna/krishna-nanda-yashoda-baby.jpg' },
+  { kind: 'quote', color: '#091747', fg: '#FFFFFF', text: 'Yoga is the journey of the self, through the self, to the self.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#1746a2', fg: '#FFFFFF', label: 'Krishna among the gopis', src: '/krishna/krishna-flute-vrindavan.jpg' },
+  { kind: 'quote', color: '#d1a450', fg: '#091747', text: 'Whatever you do, do it as an offering to me.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#a66b2e', fg: '#FFFFFF', label: 'Krishna and Radha', src: '/krishna/krishna-radha-spring.jpg' },
+  { kind: 'quote', color: '#2e7d5b', fg: '#091747', text: 'A person can rise through the efforts of their own mind.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#d1a450', fg: '#FFFFFF', label: 'The flute player', src: '/krishna/krishna-flute-player.jpg' },
+  { kind: 'quote', color: '#1746a2', fg: '#FFFFFF', text: 'Set your heart upon your work, but never on its reward.', who: 'Lord Krishna · Bhagavad Gita' },
 ];
 
 export const featureTiles = [

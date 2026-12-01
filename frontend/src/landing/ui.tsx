@@ -112,10 +112,10 @@ export function PauseIcon({ size = 14 }: IconProps) {
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 19 30" aria-hidden="true" focusable="false">
-      <circle cx="4" cy="4" r="4" fill="#FF2D87" />
-      <rect y="10" width="8" height="20" rx="4" fill="#0A0A0F" />
-      <circle cx="15" cy="11" r="4" fill="#2B4BFF" />
-      <rect x="11" y="17" width="8" height="13" rx="4" fill="#0A0A0F" />
+      <circle cx="4" cy="4" r="4" fill="#a66b2e" />
+      <rect y="10" width="8" height="20" rx="4" fill="#091747" />
+      <circle cx="15" cy="11" r="4" fill="#1746a2" />
+      <rect x="11" y="17" width="8" height="13" rx="4" fill="#091747" />
     </svg>
   );
 }

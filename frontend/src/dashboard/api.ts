@@ -229,7 +229,7 @@ export async function preparePhotos(files: FileList | File[], limit = 10): Promi
   return Promise.all(accepted.map((file) => compressPhoto(file)));
 }
 
-export const avatarTones = ['#12D3AC', '#FF2D87', '#2B4BFF', '#FF7A1A', '#8B5CF6', '#0EA5E9'];
+export const avatarTones = ['#1746a2', '#b8862f', '#0d2c8e', '#2e7d5b', '#8a6420', '#a66b2e'];
 
 export function toneFor(seed: string) {
   let hash = 0;

@@ -11,7 +11,7 @@ const faqs = [
 
 export function FAQSection() {
   return (
-    <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#faf7f2' }}>
+    <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#fbf6ec' }}>
       <Container maxWidth="md">
         <Typography variant="overline" sx={{ color: '#8b6f47', fontWeight: 700 }}>Before you start.</Typography>
         <Typography variant="h3" sx={{ color: '#2b2014', mb: 4, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>

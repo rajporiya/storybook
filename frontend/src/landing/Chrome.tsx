@@ -195,7 +195,7 @@ export function Footer() {
               and prints made from your family's photos.
             </p>
             <div className="anc-footer-badges">
-              <AppBadges />
+              <AppBadges variant="white" />
             </div>
           </div>
           <div className="anc-footer-cols">

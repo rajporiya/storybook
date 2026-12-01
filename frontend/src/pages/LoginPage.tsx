@@ -279,13 +279,13 @@ export function LoginPage() {
             >
               <div
                 className="auth-photo-card"
-                style={{ width: '240px', height: '310px', '--card': '#12D3AC', ...floatStyle(8, 0.6, 0) } as CSSProperties}
+                style={{ width: '240px', height: '310px', '--card': '#2e7d5b', ...floatStyle(8, 0.6, 0) } as CSSProperties}
               >
                 <div className="auth-photo-card-inner">
                   <img
                     alt=""
                     className="auth-photo-img"
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
                     src="/krishna/krishna-flute-vrindavan.jpg"
                   />
@@ -304,7 +304,7 @@ export function LoginPage() {
                   {
                     width: '250px',
                     height: '300px',
-                    '--card': '#2B4BFF',
+                    '--card': '#1746a2',
                     '--fg': '#FFFFFF',
                     ...floatStyle(9, 0.5, 2),
                   } as CSSProperties
@@ -325,13 +325,13 @@ export function LoginPage() {
             >
               <div
                 className="auth-photo-card"
-                style={{ width: '270px', height: '340px', '--card': '#FF2D87', ...floatStyle(7, 0.7, 4) } as CSSProperties}
+                style={{ width: '270px', height: '340px', '--card': '#a66b2e', ...floatStyle(7, 0.7, 4) } as CSSProperties}
               >
                 <div className="auth-photo-card-inner">
                   <img
                     alt=""
                     className="auth-photo-img"
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
                     src="/krishna/krishna-with-cow.jpg"
                   />

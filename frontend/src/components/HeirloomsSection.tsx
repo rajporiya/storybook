@@ -65,7 +65,7 @@ export function HeirloomsSection() {
             </Card>
           </Grid>
         </Grid>
-        <Box sx={{ mt: 4, backgroundColor: '#faf7f2', borderRadius: 3, p: 3 }}>
+        <Box sx={{ mt: 4, backgroundColor: '#fbf6ec', borderRadius: 3, p: 3 }}>
           <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#2b2014', mb: 1 }}>Delivery, discounts and rewards</Typography>
           <List dense>
             {[

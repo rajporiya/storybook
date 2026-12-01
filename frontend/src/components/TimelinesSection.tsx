@@ -12,7 +12,7 @@ const chapters = ['Early years “Where were they born?”', 'Important moments 
 
 export function TimelinesSection() {
   return (
-    <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#faf7f2' }}>
+    <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#fbf6ec' }}>
       <Container maxWidth="lg">
         <Chip label="Timelines and Loved Ones" sx={{ mb: 2, backgroundColor: '#e8ddc8', color: '#5a4630' }} />
         <Typography variant="h3" sx={{ color: '#2b2014', mb: 2, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>

@@ -81,7 +81,7 @@ export function OurFamilyPage() {
 
         <div className="family-pills">
           <span className="family-role-pill">
-            <span className="family-role-dot" style={{ background: familyRole === 'Owner' ? '#FF7A1A' : '#12D3AC' }} />
+            <span className="family-role-dot" style={{ background: familyRole === 'Owner' ? '#d1a450' : '#2e7d5b' }} />
             {familyRole}
           </span>
           <span className="family-count-pill">

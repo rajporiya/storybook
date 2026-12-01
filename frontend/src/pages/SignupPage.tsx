@@ -518,13 +518,13 @@ export function SignupPage() {
             >
               <div
                 className="signup-photo-card"
-                style={{ width: '260px', height: '330px', '--card': '#2B4BFF', ...floatStyle(8, 0.55, 1) } as CSSProperties}
+                style={{ width: '260px', height: '330px', '--card': '#1746a2', ...floatStyle(8, 0.55, 1) } as CSSProperties}
               >
                 <div className="signup-photo-card-inner">
                   <img
                     alt=""
                     className="signup-photo-img"
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
                     src="/krishna/krishna-nanda-yashoda-baby.jpg"
                   />
@@ -543,8 +543,8 @@ export function SignupPage() {
                   {
                     width: '250px',
                     height: '290px',
-                    '--card': '#FF7A1A',
-                    '--fg': '#0A0A0F',
+                    '--card': '#d1a450',
+                    '--fg': '#091747',
                     ...floatStyle(9, 0.6, 3),
                   } as CSSProperties
                 }
@@ -564,13 +564,13 @@ export function SignupPage() {
             >
               <div
                 className="signup-photo-card"
-                style={{ width: '280px', height: '230px', '--card': '#12D3AC', ...floatStyle(7, 0.7, 5) } as CSSProperties}
+                style={{ width: '280px', height: '230px', '--card': '#2e7d5b', ...floatStyle(7, 0.7, 5) } as CSSProperties}
               >
                 <div className="signup-photo-card-inner">
                   <img
                     alt=""
                     className="signup-photo-img"
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
                     src="/krishna/krishna-radha-spring.jpg"
                   />

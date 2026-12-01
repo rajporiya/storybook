@@ -11,10 +11,10 @@ export function FinalCTA() {
           Free to start, no card needed, with unlimited albums, timelines, capsules and loved ones. Premium is £3.99 a month for the whole family, not per person.
         </Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center" sx={{ mb: 3 }}>
-          <Button variant="contained" href="/signup" sx={{ backgroundColor: '#faf7f2', color: '#2b2014', textTransform: 'none', px: 4, py: 1.5, '&:hover': { backgroundColor: '#e8ddc8' } }}>
+          <Button variant="contained" href="/signup" sx={{ backgroundColor: '#fbf6ec', color: '#2b2014', textTransform: 'none', px: 4, py: 1.5, '&:hover': { backgroundColor: '#e8ddc8' } }}>
             Start For Free
           </Button>
-          <Button variant="outlined" href="/pricing" sx={{ color: '#faf7f2', borderColor: '#faf7f2', textTransform: 'none', px: 4, py: 1.5 }}>
+          <Button variant="outlined" href="/pricing" sx={{ color: '#fbf6ec', borderColor: '#fbf6ec', textTransform: 'none', px: 4, py: 1.5 }}>
             See pricing
           </Button>
         </Stack>

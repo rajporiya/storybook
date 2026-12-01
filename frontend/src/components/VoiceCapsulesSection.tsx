@@ -32,7 +32,7 @@ export function VoiceCapsulesSection() {
             <Typography variant="caption" sx={{ color: '#8b6f47', mt: 1, display: 'block' }}>Dante Leon, who built StoryBook</Typography>
           </Grid>
         </Grid>
-        <Card variant="outlined" sx={{ borderRadius: 3, p: 3, backgroundColor: '#faf7f2' }}>
+        <Card variant="outlined" sx={{ borderRadius: 3, p: 3, backgroundColor: '#fbf6ec' }}>
           <Typography variant="h5" sx={{ color: '#2b2014', mb: 2, fontFamily: 'Fraunces, Georgia, serif' }}>Capsules</Typography>
           <Grid container spacing={3}>
             <Grid item xs={12} md={6}>

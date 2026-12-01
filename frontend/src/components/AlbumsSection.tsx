@@ -47,7 +47,7 @@ export function AlbumsSection() {
             </List>
           </Grid>
         </Grid>
-        <Card variant="outlined" sx={{ borderRadius: 3, p: 2, backgroundColor: '#faf7f2' }}>
+        <Card variant="outlined" sx={{ borderRadius: 3, p: 2, backgroundColor: '#fbf6ec' }}>
           <Typography variant="h5" sx={{ color: '#2b2014', mb: 1, fontFamily: 'Fraunces, Georgia, serif' }}>One Library for the whole family.</Typography>
           <Typography sx={{ color: '#5a4630', mb: 2 }}>What goes in it</Typography>
           <List>

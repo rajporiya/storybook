@@ -4,13 +4,14 @@ import { RouterProvider } from '@tanstack/react-router';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { router } from './router';
 import './index.css';
+import './theme.css';
 
 const theme = createTheme({
   palette: {
     mode: 'light',
-    primary: { main: '#0a0a0f' },
-    secondary: { main: '#ff2d87' },
-    background: { default: '#ffffff', paper: '#ffffff' },
+    primary: { main: '#091747' },
+    secondary: { main: '#a66b2e' },
+    background: { default: '#fffaf1', paper: '#fffdf8' },
   },
   typography: {
     fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',

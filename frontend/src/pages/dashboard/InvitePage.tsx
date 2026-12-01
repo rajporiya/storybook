@@ -160,9 +160,9 @@ export function InvitePage() {
           <section className="invite-roles-card">
             <span className="dash-eyebrow"><span className="dash-dot dash-dot-blue" />How the roles work</span>
             <ul>
-              <li><span className="invite-role-dot" style={{ background: '#FF7A1A' }} /><div><strong>Owner</strong><p>Created the family. Can invite, and can delete anything in the family.</p></div></li>
-              <li><span className="invite-role-dot" style={{ background: '#12D3AC' }} /><div><strong>Admin</strong><p>Can invite relatives and help keep the library in order.</p></div></li>
-              <li><span className="invite-role-dot" style={{ background: '#2B4BFF' }} /><div><strong>Member</strong><p>Can add memories and see everything. Only the person who added something can delete it.</p></div></li>
+              <li><span className="invite-role-dot" style={{ background: '#d1a450' }} /><div><strong>Owner</strong><p>Created the family. Can invite, and can delete anything in the family.</p></div></li>
+              <li><span className="invite-role-dot" style={{ background: '#2e7d5b' }} /><div><strong>Admin</strong><p>Can invite relatives and help keep the library in order.</p></div></li>
+              <li><span className="invite-role-dot" style={{ background: '#1746a2' }} /><div><strong>Member</strong><p>Can add memories and see everything. Only the person who added something can delete it.</p></div></li>
             </ul>
           </section>
         </aside>

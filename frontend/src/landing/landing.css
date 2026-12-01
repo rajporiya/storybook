@@ -3,22 +3,22 @@
    ------------------------------------------------------------------ */
 
 .anc-page {
-  --c0: #ff2d87;
-  --c1: #2b4bff;
-  --c2: #ff7a1a;
-  --c3: #12d3ac;
-  --ink: #0a0a0f;
-  --hover: #f2f2f4;
-  --hairline: 0 0 0 1.5px rgba(10, 10, 15, 0.08);
+  --c0: #a66b2e;
+  --c1: #1746a2;
+  --c2: #d1a450;
+  --c3: #2e7d5b;
+  --ink: #091747;
+  --hover: #f4eddf;
+  --hairline: 0 0 0 1.5px rgba(9, 23, 71, 0.08);
   position: relative;
   display: flex;
   flex-direction: column;
   overflow: clip;
   background-color: #fff;
-  background-image: radial-gradient(560px 460px, rgba(255, 45, 135, 0.2), rgba(255, 45, 135, 0)),
-    radial-gradient(540px 440px, rgba(43, 75, 255, 0.18), rgba(43, 75, 255, 0)),
-    radial-gradient(540px 440px, rgba(43, 75, 255, 0.18), rgba(43, 75, 255, 0)),
-    radial-gradient(560px 460px, rgba(255, 45, 135, 0.2), rgba(255, 45, 135, 0));
+  background-image: radial-gradient(560px 460px, rgba(166, 107, 46, 0.2), rgba(166, 107, 46, 0)),
+    radial-gradient(540px 440px, rgba(23, 70, 162, 0.18), rgba(23, 70, 162, 0)),
+    radial-gradient(540px 440px, rgba(23, 70, 162, 0.18), rgba(23, 70, 162, 0)),
+    radial-gradient(560px 460px, rgba(166, 107, 46, 0.2), rgba(166, 107, 46, 0));
   background-position: -620px 1400px, calc(100% + 600px) 1950px, -600px 300px,
     calc(100% + 620px) 850px;
   background-size: 1120px 2200px, 1080px 2200px, 1080px 2200px, 1120px 2200px;
@@ -215,7 +215,7 @@
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: rgba(10, 10, 15, 0.4);
+  background: rgba(9, 23, 71, 0.4);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s, visibility linear 0.2s;
@@ -235,7 +235,7 @@
   padding: 10px 12px 14px;
   border-radius: 28px;
   background: #fff;
-  box-shadow: 0 30px 60px -30px rgba(10, 10, 15, 0.6);
+  box-shadow: 0 30px 60px -30px rgba(9, 23, 71, 0.6);
   transform: translateY(-14px);
   transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -321,7 +321,7 @@
   transition: transform 0.2s;
 }
 .anc-btn-shadow {
-  box-shadow: 0 22px 40px -20px rgba(10, 10, 15, 0.7);
+  box-shadow: 0 22px 40px -20px rgba(9, 23, 71, 0.7);
 }
 .anc-btn-light {
   background: #fff;
@@ -628,7 +628,7 @@
   padding: 8px;
   border-radius: 26px;
   background: var(--card);
-  box-shadow: 0 30px 60px -30px rgba(10, 10, 15, 0.5);
+  box-shadow: 0 30px 60px -30px rgba(9, 23, 71, 0.5);
 }
 .anc-photo-inner {
   position: relative;
@@ -667,7 +667,7 @@
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 6px 16px -8px rgba(10, 10, 15, 0.5);
+  box-shadow: 0 6px 16px -8px rgba(9, 23, 71, 0.5);
 }
 .anc-chip span:last-child {
   overflow: hidden;
@@ -690,7 +690,7 @@
   border-radius: 26px;
   background: var(--card);
   color: var(--fg);
-  box-shadow: 0 30px 60px -30px rgba(10, 10, 15, 0.55);
+  box-shadow: 0 30px 60px -30px rgba(9, 23, 71, 0.55);
 }
 .anc-quote-mark {
   height: 44px;
@@ -940,7 +940,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 6px 16px -8px rgba(10, 10, 15, 0.5);
+  box-shadow: 0 6px 16px -8px rgba(9, 23, 71, 0.5);
 }
 .anc-story-chip-dot {
   width: 10px;
@@ -2709,7 +2709,7 @@
   transition: box-shadow 0.25s;
 }
 .anc-faq-item[open] {
-  box-shadow: var(--hairline), 0 24px 50px -36px rgba(10, 10, 15, 0.45);
+  box-shadow: var(--hairline), 0 24px 50px -36px rgba(9, 23, 71, 0.45);
 }
 .anc-faq-q {
   display: flex;
@@ -2902,7 +2902,7 @@
   font-size: 15px;
   line-height: 1.55;
   font-weight: 500;
-  color: rgba(10, 10, 15, 0.72);
+  color: rgba(9, 23, 71, 0.72);
   text-wrap: pretty;
 }
 .anc-footer-badges {
@@ -3043,10 +3043,10 @@
     gap: 0;
   }
   .anc-footer-group {
-    border-top: 1.5px solid rgba(10, 10, 15, 0.1);
+    border-top: 1.5px solid rgba(9, 23, 71, 0.1);
   }
   .anc-footer-group:last-child {
-    border-bottom: 1.5px solid rgba(10, 10, 15, 0.1);
+    border-bottom: 1.5px solid rgba(9, 23, 71, 0.1);
   }
   .anc-group-head {
     min-height: 54px;
