@@ -1,5 +1,4 @@
-import { Container, Box, Typography, Grid, Card, CardContent, List, ListItem, ListItemIcon, ListItemText, Chip } from '@mui/material';
-import CheckIcon from '@mui/icons-material/Check';
+import { Container, Box, Typography, Grid, Card, CardContent, Chip } from '@mui/material';
 
 export function MyFamilySection() {
   const features = [

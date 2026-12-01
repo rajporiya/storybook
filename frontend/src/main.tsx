@@ -3,7 +3,6 @@ import ReactDOM from 'react-dom/client';
 import { RouterProvider } from '@tanstack/react-router';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { router } from './router';
-// @ts-expect-error CSS imports are handled by the bundler.
 import './index.css';
 
 const theme = createTheme({

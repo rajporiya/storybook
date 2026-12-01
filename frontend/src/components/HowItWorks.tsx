@@ -27,7 +27,7 @@ export function HowItWorks() {
           A private space for the people you invite, a public feed for the stories you choose to share, and prints made from your family’s photos. Pick one to see how it works.
         </Typography>
         <Tabs value={value} onChange={(_, v) => setValue(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 4, borderBottom: 1, borderColor: 'divider' }}>
-          {tabs.map((t, i) => <Tab key={t.id} label={t.label} />)}
+          {tabs.map((t) => <Tab key={t.id} label={t.label} />)}
         </Tabs>
         <Grid container spacing={4} alignItems="center">
           <Grid item xs={12} md={6}>

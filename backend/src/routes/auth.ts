@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { User } from '../models/User';
-import { registerSchema, loginSchema } from '../validators/auth';
-import { env } from '../config/env';
-import { redis } from '../config/redis';
+import { User } from '../models/User.js';
+import { registerSchema, loginSchema } from '../validators/auth.js';
+import { env } from '../config/env.js';
+import { redis } from '../config/redis.js';
 
 export const authRouter = Router();
 
