@@ -22,6 +22,7 @@ onboardingRouter.post('/first-memory', requireAuth, async (req, res) => {
   try {
     const data = firstMemorySchema.parse(req.body);
     const userId = (req as AuthedRequest).userId;
+    if (!userId) return res.status(401).json({ error: 'Please log in to continue' });
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ error: 'Account not found' });
     const family = await ensureFamily(user as any);
@@ -54,7 +55,9 @@ onboardingRouter.post('/first-memory', requireAuth, async (req, res) => {
 
 onboardingRouter.post('/skip', requireAuth, async (req, res) => {
   try {
-    await User.findByIdAndUpdate((req as AuthedRequest).userId, { onboardingCompleted: true });
+    const userId = (req as AuthedRequest).userId;
+    if (!userId) return res.status(401).json({ error: 'Please log in to continue' });
+    await User.findByIdAndUpdate(userId, { onboardingCompleted: true });
     res.json({ onboardingComplete: true });
   } catch {
     res.status(500).json({ error: 'Could not update your onboarding' });

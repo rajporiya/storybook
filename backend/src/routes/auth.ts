@@ -63,7 +63,9 @@ authRouter.post('/login', async (req, res) => {
 
 authRouter.get('/me', requireAuth, async (req, res) => {
   try {
-    const user = await User.findById((req as AuthedRequest).userId);
+    const userId = (req as AuthedRequest).userId;
+    if (!userId) return res.status(401).json({ error: 'Please log in to continue' });
+    const user = await User.findById(userId);
     if (!user) return res.status(404).json({ error: 'Account not found' });
     await ensureFamily(user as any);
     res.json({ user: publicUser(user) });

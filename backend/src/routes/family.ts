@@ -20,6 +20,7 @@ const photoField = z.string().max(12_000_000);
 const photosField = z.array(photoField).max(10).default([]);
 
 async function context(req: AuthedRequest) {
+  if (!req.userId) return null;
   const user = await User.findById(req.userId);
   if (!user) return null;
   const family = await ensureFamily(user as any);
@@ -260,12 +261,12 @@ familyRouter.delete('/memories/:id/comments/:commentId', async (req, res) => {
     if (!ctx) return res.status(401).json({ error: 'Please log in to continue' });
     const memory = await Memory.findOne({ _id: req.params.id as any, family: ctx.family._id });
     if (!memory) return res.status(404).json({ error: 'That memory was not found' });
-    const comment = memory.comments.id(req.params.commentId);
+    const comment = memory.comments.find((item) => String(item._id) === req.params.commentId);
     if (!comment) return res.status(404).json({ error: 'That comment was not found' });
     if (String(comment.user) !== String(ctx.user._id) && String(ctx.family.owner) !== String(ctx.user._id)) {
       return res.status(403).json({ error: 'Only the person who wrote it can delete it' });
     }
-    comment.deleteOne();
+    memory.comments.splice(memory.comments.indexOf(comment), 1);
     await memory.save();
     res.json({ memory: serializeMemory(memory, String(ctx.user._id)) });
   } catch (error) {
@@ -480,7 +481,7 @@ familyRouter.patch('/albums/:id/photos/:photoId', async (req, res) => {
     const data = z.object({ caption: z.string().max(600).optional(), date: z.string().max(40).optional() }).parse(req.body);
     const album = await Album.findOne({ _id: req.params.id as any, family: ctx.family._id });
     if (!album) return res.status(404).json({ error: 'That album was not found' });
-    const photo = album.photos.id(req.params.photoId);
+    const photo = album.photos.find((item) => String(item._id) === req.params.photoId);
     if (!photo) return res.status(404).json({ error: 'That photo was not found' });
     if (data.caption !== undefined) photo.caption = data.caption;
     if (data.date !== undefined) photo.date = data.date;
@@ -588,9 +589,9 @@ familyRouter.delete('/timelines/:id/events/:eventId', async (req, res) => {
     if (!canDelete(ctx, timeline.createdBy)) {
       return res.status(403).json({ error: 'Only the person who added this timeline can change it' });
     }
-    const event = timeline.events.id(req.params.eventId);
+    const event = timeline.events.find((item) => String(item._id) === req.params.eventId);
     if (!event) return res.status(404).json({ error: 'That moment was not found' });
-    event.deleteOne();
+    timeline.events.splice(timeline.events.indexOf(event), 1);
     await timeline.save();
     res.json({ timeline: serializeTimeline(timeline) });
   } catch (error) {
