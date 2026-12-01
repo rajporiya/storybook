@@ -1,0 +1,13 @@
+{
+  "name": "storybook",
+  "private": true,
+  "scripts": {
+    "prepare": "husky",
+    "check": "npm run check:frontend && npm run check:backend",
+    "check:frontend": "npm --prefix frontend run build",
+    "check:backend": "npm --prefix backend run build"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}
