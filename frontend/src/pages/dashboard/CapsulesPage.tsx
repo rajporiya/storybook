@@ -122,7 +122,7 @@ export function CapsulesPage() {
         <EmptyState
           icon={<CapsuleIcon size={26} />}
           title="Write to the future"
-          text="A letter for a child’s eighteenth birthday. A voice note for an anniversary. Seal it with photos and a date, and Ancestorii keeps it closed until then."
+          text="A letter for a child’s eighteenth birthday. A voice note for an anniversary. Seal it with photos and a date, and StoryBook keeps it closed until then."
           action={
             <button type="button" className="dash-button dash-button-primary" onClick={() => setCreateOpen(true)}>
               <PlusIcon size={17} />

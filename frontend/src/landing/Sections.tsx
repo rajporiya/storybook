@@ -907,10 +907,10 @@ export function FinalCTA() {
           </div>
           <div className="anc-cta-badges">
             <div className="anc-badges">
-              <a href="https://apps.apple.com/app/id6784750387" target="_blank" rel="noopener noreferrer">
+              <a href="/signup">
                 <img src={appBadges.white} alt="Download StoryBook on the App Store" width={132} height={44} loading="lazy" />
               </a>
-              <a href="https://play.google.com/store/apps/details?id=com.ancestorii.app" target="_blank" rel="noopener noreferrer">
+              <a href="/signup">
                 <img src={appBadges.google} alt="Get StoryBook on Google Play" width={148} height={44} loading="lazy" />
               </a>
             </div>
