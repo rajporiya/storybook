@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { User } from '../models/User';
-import { registerSchema, loginSchema } from '../validators/auth';
-import { env } from '../config/env';
-import { redis } from '../config/redis';
-import { requireAuth, type AuthedRequest } from '../middleware/auth';
-import { ensureFamily } from './family-helpers';
+import { User } from '../models/User.js';
+import { registerSchema, loginSchema } from '../validators/auth.js';
+import { env } from '../config/env.js';
+import { redis } from '../config/redis.js';
+import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
+import { ensureFamily } from './family-helpers.js';
 
 export const authRouter = Router();
 

@@ -1,11 +1,11 @@
 import express from 'express';
 import cors from 'cors';
-import { connectDb } from './config/db';
-import { connectRedis } from './config/redis';
-import { env } from './config/env';
-import { authRouter } from './routes/auth';
-import { onboardingRouter } from './routes/onboarding';
-import { familyRouter } from './routes/family';
+import { connectDb } from './config/db.js';
+import { connectRedis } from './config/redis.js';
+import { env } from './config/env.js';
+import { authRouter } from './routes/auth.js';
+import { onboardingRouter } from './routes/onboarding.js';
+import { familyRouter } from './routes/family.js';
 
 const app = express();
 app.use(cors());

@@ -1,14 +1,14 @@
 import bcrypt from 'bcryptjs';
-import { connectDb } from './config/db';
-import { User } from './models/User';
-import { Family } from './models/Family';
-import { Memory } from './models/Memory';
-import { LovedOne } from './models/LovedOne';
-import { Album } from './models/Album';
-import { Timeline } from './models/Timeline';
-import { Capsule } from './models/Capsule';
-import { LibraryPhoto } from './models/LibraryPhoto';
-import { FamilyQuestion } from './models/FamilyQuestion';
+import { connectDb } from './config/db.js';
+import { User } from './models/User.js';
+import { Family } from './models/Family.js';
+import { Memory } from './models/Memory.js';
+import { LovedOne } from './models/LovedOne.js';
+import { Album } from './models/Album.js';
+import { Timeline } from './models/Timeline.js';
+import { Capsule } from './models/Capsule.js';
+import { LibraryPhoto } from './models/LibraryPhoto.js';
+import { FamilyQuestion } from './models/FamilyQuestion.js';
 
 const DAY = 86_400_000;
 

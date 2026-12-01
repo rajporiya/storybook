@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Memory } from '../models/Memory';
-import { User } from '../models/User';
-import { requireAuth, type AuthedRequest } from '../middleware/auth';
-import { ensureFamily } from './family-helpers';
+import { Memory } from '../models/Memory.js';
+import { User } from '../models/User.js';
+import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
+import { ensureFamily } from './family-helpers.js';
 
 export const onboardingRouter = Router();
 

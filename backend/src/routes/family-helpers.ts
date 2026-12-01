@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
-import { Family, makeInviteCode, type IFamily, type FamilyRole } from '../models/Family';
-import { User, type IUser } from '../models/User';
+import { Family, makeInviteCode, type IFamily, type FamilyRole } from '../models/Family.js';
+import { User, type IUser } from '../models/User.js';
 
 export async function ensureFamily(user: IUser & { _id: Types.ObjectId }): Promise<IFamily> {
   if (user.familyId) {
