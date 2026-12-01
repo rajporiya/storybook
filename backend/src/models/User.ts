@@ -1,9 +1,11 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface IUser extends Document {
   name: string;
   email: string;
   passwordHash: string;
+  onboardingCompleted: boolean;
+  familyId?: Types.ObjectId | null;
   createdAt: Date;
 }
 
@@ -11,6 +13,8 @@ const UserSchema = new Schema<IUser>({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true, lowercase: true },
   passwordHash: { type: String, required: true },
+  onboardingCompleted: { type: Boolean, default: false },
+  familyId: { type: Schema.Types.ObjectId, ref: 'Family', default: null },
   createdAt: { type: Date, default: Date.now },
 });
 

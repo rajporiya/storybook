@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from '@tanstack/react-router';
@@ -13,6 +13,7 @@ type LoginResponse = {
     id: string;
     name: string;
     email: string;
+    onboardingComplete?: boolean;
   };
 };
 
@@ -24,12 +25,51 @@ function isLoginResponse(value: unknown): value is LoginResponse {
   return typeof user.id === 'string' && typeof user.name === 'string' && typeof user.email === 'string';
 }
 
+function GoogleIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.2 0 6 1.1 8.2 3.2l6.1-6.1C34.6 2.4 29.7 0 24 0 14.6 0 6.4 5.8 2.6 14.2l7.5 5.8C12.1 13.2 17.6 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.1 24.5c0-1.6-.1-2.8-.4-4H24v7.6h12.6c-.3 2-1.6 5-4.4 7l6.8 5.3c4-3.7 7.1-9.2 7.1-15.9z"
+      />
+      <path fill="#FBBC05" d="M10.1 28c-1-3-1-6.2 0-9.2l-7.5-5.8C.9 16.3 0 20 0 24c0 4 1 7.7 2.6 11l7.5-5.8z" />
+      <path
+        fill="#34A853"
+        d="M24 48c6.5 0 12-2.1 16-5.8l-6.8-5.3c-1.9 1.3-4.5 2.2-9.2 2.2-6.4 0-11.9-3.7-13.9-8.5l-7.5 5.8C6.4 42.2 14.6 48 24 48z"
+      />
+    </svg>
+  );
+}
+
+function AppleIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path
+        fill="#fff"
+        d="M17.05 12.536c-.024-2.51 2.05-3.715 2.145-3.772-1.169-1.71-2.987-1.944-3.632-1.97-1.547-.156-3.02.912-3.804.912-.783 0-1.994-.889-3.276-.865-1.687.025-3.24.98-4.108 2.49-1.751 3.037-.448 7.537 1.256 10.003.833 1.207 1.827 2.56 3.132 2.512 1.256-.05 1.73-.812 3.25-.812 1.518 0 1.945.812 3.276.788 1.352-.024 2.209-1.23 3.036-2.44.957-1.4 1.35-2.755 1.374-2.825-.03-.013-2.637-1.012-2.662-4.013M14.616 5.09c.693-.84 1.16-2.007 1.032-3.17-.998.04-2.206.664-2.922 1.503-.642.744-1.204 1.932-1.052 3.072 1.113.086 2.25-.565 2.942-1.405"
+      />
+    </svg>
+  );
+}
+
+function floatStyle(amplitude: number, speed: number, phase: number): CSSProperties {
+  return {
+    '--float-amp': `${amplitude}px`,
+    '--float-dur': `${Math.round((2 * Math.PI * 100) / speed) / 100}s`,
+    '--float-delay': `${-phase}s`,
+  } as CSSProperties;
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const setUser = useAppStore((state) => state.setUser);
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState('');
-  const [resetMessage, setResetMessage] = useState('');
+  const [notice, setNotice] = useState('');
   const {
     register,
     handleSubmit,
@@ -38,8 +78,13 @@ export function LoginPage() {
     resolver: zodResolver(loginSchema),
   });
 
+  useEffect(() => {
+    document.title = 'Log In | StoryBook';
+  }, []);
+
   const onSubmit = async (data: LoginValues) => {
     setServerError('');
+    setNotice('');
     let response: Response;
     try {
       response = await fetch('/api/auth/login', {
@@ -76,94 +121,227 @@ export function LoginPage() {
 
     window.localStorage.setItem('storybook.token', payload.token);
     setUser({ id: payload.user.id, name: payload.user.name, email: payload.user.email });
-    await navigate({ to: '/' });
+    document.title = 'StoryBook';
+    await navigate({ to: '/dashboard/our-family' });
+  };
+
+  const showProviderNotice = (provider: string) => {
+    setServerError('');
+    setNotice(`${provider} sign-in is not connected yet. Please use your email and password for now.`);
   };
 
   return (
-    <main className="login-page">
-      <a className="login-brand" href="/" aria-label="StoryBook home">
-        <LogoMark className="login-brand-mark" />
-        <span>StoryBook</span>
-      </a>
+    <div className="auth-page">
+      <div className="auth-row auth-login">
+        <div className="auth-glow auth-glow-pink" aria-hidden="true" />
+        <div className="auth-glow auth-glow-blue" aria-hidden="true" />
 
-      <div className="login-layout">
-        <section className="login-panel" aria-labelledby="login-title">
-          <span className="login-kicker">Your family, right where you left off</span>
-          <h1 id="login-title">Welcome <span>back.</span></h1>
-          <p className="login-intro">Sign in to pick up the stories, photos and moments your family is keeping together.</p>
+        <div className="auth-form-col">
+          <div className="auth-logo-row">
+            <a className="auth-logo" aria-label="StoryBook home" href="/">
+              <LogoMark className="auth-logo-mark" />
+              StoryBook
+            </a>
+          </div>
 
-          <form className="login-form" onSubmit={handleSubmit(onSubmit)} noValidate>
-            <label className="login-field">
-              <span>Email address</span>
-              <input
-                type="email"
-                autoComplete="email"
-                placeholder="you@family.com"
-                aria-invalid={!!errors.email}
-                aria-describedby={errors.email ? 'login-email-error' : undefined}
-                {...register('email')}
-              />
-              {errors.email ? <small id="login-email-error" className="login-field-error">{errors.email.message}</small> : null}
-            </label>
+          <main className="auth-form-middle auth-form-middle--form">
+            <div className="auth-form-box">
+              <h1 className="auth-title">
+                Welcome{' '}
+                <span className="auth-accent-pink">back.</span>
+              </h1>
+              <p className="auth-intro">Your family&apos;s stories are right where you left them.</p>
 
-            <label className="login-field">
-              <span className="login-password-label">
-                Password
-                <button
-                  type="button"
-                  className="login-text-button"
-                  onClick={() => setResetMessage('Password reset is not available yet. Please contact the StoryBook team for help.')}
-                >
-                  Forgot password?
-                </button>
-              </span>
-              <span className="login-password-control">
+              <button
+                type="button"
+                className="auth-social auth-form-start"
+                onClick={() => showProviderNotice('Google')}
+              >
+                <GoogleIcon />
+                Continue with Google
+              </button>
+              <button
+                type="button"
+                className="auth-social auth-social-apple auth-social-next"
+                onClick={() => showProviderNotice('Apple')}
+              >
+                <AppleIcon />
+                Continue with Apple
+              </button>
+
+              <div className="auth-divider">or with email</div>
+
+              <form onSubmit={handleSubmit(onSubmit)} noValidate>
+                <label htmlFor="login-email" className="auth-label">
+                  Email
+                </label>
                 <input
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  placeholder="Your password"
-                  aria-invalid={!!errors.password}
-                  aria-describedby={errors.password ? 'login-password-error' : undefined}
-                  {...register('password')}
+                  id="login-email"
+                  type="email"
+                  required
+                  className={errors.email ? 'auth-input auth-input-error' : 'auth-input'}
+                  placeholder="you@family.com"
+                  autoComplete="email"
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? 'login-email-error' : undefined}
+                  {...register('email')}
                 />
-                <button type="button" onClick={() => setShowPassword((value) => !value)}>
-                  {showPassword ? 'Hide' : 'Show'}
+                {errors.email ? (
+                  <p id="login-email-error" className="auth-field-error">
+                    {errors.email.message}
+                  </p>
+                ) : null}
+
+                <div className="auth-label-row">
+                  <label htmlFor="login-password" className="auth-label">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    className="auth-link-button"
+                    onClick={() => {
+                      setServerError('');
+                      setNotice(
+                        'Password reset is not available yet. Please contact the StoryBook team for help.',
+                      );
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+
+                <div className="auth-pw-wrap">
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    className={errors.password ? 'auth-input auth-input-error' : 'auth-input'}
+                    placeholder="Your password"
+                    autoComplete="current-password"
+                    aria-invalid={!!errors.password}
+                    aria-describedby={errors.password ? 'login-password-error' : undefined}
+                    {...register('password')}
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="auth-toggle"
+                    onClick={() => setShowPassword((value) => !value)}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                {errors.password ? (
+                  <p id="login-password-error" className="auth-field-error">
+                    {errors.password.message}
+                  </p>
+                ) : null}
+
+                {notice ? (
+                  <p className="auth-notice" role="status">
+                    {notice}
+                  </p>
+                ) : null}
+                {serverError ? (
+                  <p className="auth-notice auth-notice-error" role="alert">
+                    {serverError}
+                  </p>
+                ) : null}
+
+                <button type="submit" className="auth-submit" disabled={isSubmitting}>
+                  <span>{isSubmitting ? 'Logging in…' : 'Log In'}</span>
+                  <span className="auth-submit-tile" aria-hidden="true">
+                    →
+                  </span>
                 </button>
-              </span>
-              {errors.password ? <small id="login-password-error" className="login-field-error">{errors.password.message}</small> : null}
-            </label>
+              </form>
 
-            {resetMessage ? <p className="login-notice" role="status">{resetMessage}</p> : null}
-            {serverError ? <p className="login-error" role="alert">{serverError}</p> : null}
+              <p className="auth-switch">
+                New to StoryBook?{' '}
+                <a className="auth-tap-link" href="/signup">
+                  Create a free account
+                </a>
+              </p>
+            </div>
+          </main>
 
-            <button className="login-submit" type="submit" disabled={isSubmitting}>
-              <span>{isSubmitting ? 'Signing in…' : 'Log in'}</span>
-              <span className="login-submit-arrow" aria-hidden="true">→</span>
-            </button>
-          </form>
-
-          <p className="login-signup-prompt">
-            New to StoryBook? <a href="/signup">Create a free account</a>
-          </p>
-        </section>
-
-        <aside className="login-art" aria-label="A glimpse of family memories">
-          <div className="login-memory-card login-memory-photo login-memory-photo-one">
-            <div className="login-abstract-photo login-photo-table" />
-            <span>Sunday around the table</span>
+          <div className="auth-footnote">
+            Same account as the app. © {new Date().getFullYear()} StoryBook
           </div>
-          <div className="login-memory-card login-memory-quote">
-            <span className="login-quote-mark" aria-hidden="true">“</span>
-            <p>We always found a reason to stay for one more cup of tea.</p>
-            <span className="login-quote-credit"><i /> A note from the family</span>
+        </div>
+
+        <div className="auth-cards-col" aria-hidden="true">
+          <div className="auth-cluster">
+            <div
+              className="auth-card-pos"
+              style={{ left: '-270px', top: '-300px', transform: 'rotate(-9deg)' }}
+            >
+              <div
+                className="auth-photo-card"
+                style={{ width: '240px', height: '310px', '--card': '#12D3AC', ...floatStyle(8, 0.6, 0) } as CSSProperties}
+              >
+                <div className="auth-photo-card-inner">
+                  <img
+                    alt=""
+                    className="auth-photo-img"
+                    loading="lazy"
+                    decoding="async"
+                    src="/krishna/krishna-flute-vrindavan.jpg"
+                  />
+                  <span className="auth-photo-label">Krishna among the gopis</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              className="auth-card-pos"
+              style={{ left: '30px', top: '-250px', zIndex: 2, transform: 'rotate(7deg)' }}
+            >
+              <div
+                className="auth-quote-card"
+                style={
+                  {
+                    width: '250px',
+                    height: '300px',
+                    '--card': '#2B4BFF',
+                    '--fg': '#FFFFFF',
+                    ...floatStyle(9, 0.5, 2),
+                  } as CSSProperties
+                }
+              >
+                <div className="auth-quote-mark">“</div>
+                <div className="auth-quote-text">Whenever righteousness declines, I arise.</div>
+                <div className="auth-quote-by">
+                  <span className="auth-quote-initial">K</span>
+                  <span className="auth-quote-name">Lord Krishna, Bhagavad Gita</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              className="auth-card-pos"
+              style={{ left: '-220px', top: '20px', zIndex: 1, transform: 'rotate(-2deg)' }}
+            >
+              <div
+                className="auth-photo-card"
+                style={{ width: '270px', height: '340px', '--card': '#FF2D87', ...floatStyle(7, 0.7, 4) } as CSSProperties}
+              >
+                <div className="auth-photo-card-inner">
+                  <img
+                    alt=""
+                    className="auth-photo-img"
+                    loading="lazy"
+                    decoding="async"
+                    src="/krishna/krishna-with-cow.jpg"
+                  />
+                  <span className="auth-photo-label">Krishna with the cows</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="login-memory-card login-memory-photo login-memory-photo-two">
-            <div className="login-abstract-photo login-photo-garden" />
-            <span>One afternoon in the garden</span>
-          </div>
-          <div className="login-art-caption"><span /> Little moments, kept together</div>
-        </aside>
+        </div>
       </div>
-    </main>
+    </div>
   );
 }

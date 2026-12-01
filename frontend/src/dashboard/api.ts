@@ -1,0 +1,238 @@
+export const TOKEN_KEY = 'storybook.token';
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export function getToken() {
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string) {
+  window.localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  window.localStorage.removeItem(TOKEN_KEY);
+}
+
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const headers = new Headers(options.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, { ...options, headers });
+  } catch {
+    throw new ApiError('Could not reach the server. Check your connection and try again.', 0);
+  }
+
+  let payload: any = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    throw new ApiError(payload?.error ?? 'Something went wrong. Please try again.', response.status);
+  }
+  return payload as T;
+}
+
+export type Member = {
+  id: string;
+  name: string;
+  email: string;
+  role: 'Owner' | 'Admin' | 'Member';
+  joinedAt: string;
+  initials: string;
+};
+
+export type MemoryComment = {
+  id: string;
+  name: string;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+};
+
+export type MemoryPerspective = {
+  id: string;
+  name: string;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+};
+
+export type Memory = {
+  id: string;
+  title: string;
+  body: string;
+  photos: string[];
+  source: 'memory' | 'question';
+  question: string;
+  author: { id: string; name: string; initials: string };
+  mine: boolean;
+  hearts: string[];
+  hearted: boolean;
+  comments: MemoryComment[];
+  perspectives: MemoryPerspective[];
+  createdAt: string;
+};
+
+export type Family = {
+  id: string;
+  name: string;
+  plan: 'free' | 'premium';
+  inviteCode: string;
+  role: 'Owner' | 'Admin' | 'Member';
+  createdAt: string;
+};
+
+export type Overview = {
+  family: Family;
+  me: { id: string; name: string; email: string; initials: string };
+  members: Member[];
+  stats: { memories: number; lovedOnes: number; albums: number; photos: number; capsules: number; answers: number };
+  question: { prompt: string; chapter: string; answered: boolean };
+  latest: Memory[];
+};
+
+export type LovedOne = {
+  id: string;
+  name: string;
+  relationship: string;
+  birthDate: string;
+  deathDate: string;
+  photo: string;
+  earlyYears: string;
+  importantMoments: string;
+  specialMemories: string;
+  whoTheyAre: string;
+  createdAt: string;
+};
+
+export type AlbumPhoto = { id: string; url: string; caption: string; date: string };
+export type Album = { id: string; title: string; description: string; cover: string; photos: AlbumPhoto[]; createdAt: string };
+
+export type TimelineEvent = { id: string; title: string; date: string; place: string; description: string; photo: string };
+export type Timeline = { id: string; title: string; events: TimelineEvent[]; createdAt: string };
+
+export type Capsule = {
+  id: string;
+  title: string;
+  openAt: string;
+  createdAt: string;
+  locked: boolean;
+  cover: string;
+  letter: string;
+  photos: string[];
+  photoCount: number;
+};
+
+export type LibraryPhoto = { id: string; photo: string; caption: string; folder: string; createdAt: string };
+
+export type FamilyQuestion = {
+  id: string;
+  prompt: string;
+  chapter: string;
+  askedTo: string;
+  answer: string;
+  answeredByName: string;
+  answeredAt: string | null;
+  createdAt: string;
+  mine: boolean;
+};
+
+export type QuestionChapter = { chapter: string; questions: string[] };
+export type SearchResult = { type: string; title: string; subtitle: string; photo: string; href: string };
+
+export function relativeTime(value: string) {
+  const date = new Date(value);
+  const seconds = Math.max(1, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (seconds < 60) return 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+  if (days < 30) return `${Math.floor(days / 7)} ${Math.floor(days / 7) === 1 ? 'week' : 'weeks'} ago`;
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export function formatDate(value: string, withYear = true) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', ...(withYear ? { year: 'numeric' } : {}) });
+}
+
+export function countdown(value: string) {
+  const target = new Date(value).getTime();
+  const diff = target - Date.now();
+  if (diff <= 0) return 'Ready to open';
+  const days = Math.floor(diff / 86_400_000);
+  const hours = Math.floor((diff % 86_400_000) / 3_600_000);
+  if (days > 0) return `${days} ${days === 1 ? 'day' : 'days'} to go`;
+  if (hours > 0) return `${hours} ${hours === 1 ? 'hour' : 'hours'} to go`;
+  return 'Opening soon';
+}
+
+async function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('Could not read that photo'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function compressPhoto(file: File, maxSide = 1600, quality = 0.82): Promise<string> {
+  const heic = /\.(heic|heif)$/i.test(file.name) || /hei[cf]/i.test(file.type);
+  if (heic) return fileToDataUrl(file);
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    const longest = Math.max(bitmap.width, bitmap.height);
+    const scale = Math.min(1, maxSide / longest);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) {
+      bitmap.close();
+      return fileToDataUrl(file);
+    }
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL('image/jpeg', quality);
+  } catch {
+    return fileToDataUrl(file);
+  }
+}
+
+export async function preparePhotos(files: FileList | File[], limit = 10): Promise<string[]> {
+  const accepted = Array.from(files)
+    .filter((file) => file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name))
+    .slice(0, limit);
+  return Promise.all(accepted.map((file) => compressPhoto(file)));
+}
+
+export const avatarTones = ['#12D3AC', '#FF2D87', '#2B4BFF', '#FF7A1A', '#8B5CF6', '#0EA5E9'];
+
+export function toneFor(seed: string) {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) hash = (hash * 131 + seed.charCodeAt(i)) >>> 0;
+  return avatarTones[hash % avatarTones.length];
+}

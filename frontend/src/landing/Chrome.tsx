@@ -11,6 +11,14 @@ const nav = [
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return Boolean(window.localStorage.getItem('storybook.token'));
+  });
+
+  useEffect(() => {
+    setSignedIn(Boolean(window.localStorage.getItem('storybook.token')));
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -38,12 +46,25 @@ export function Header() {
           ))}
         </nav>
         <div className="anc-header-actions">
-          <a className="anc-login" href="/login">
-            Log In
-          </a>
-          <a className="anc-header-cta" href="/signup">
-            Start For Free
-          </a>
+          {signedIn ? (
+            <>
+              <a className="anc-login" href="/dashboard/our-family">
+                My Family
+              </a>
+              <a className="anc-header-cta" href="/dashboard/our-family">
+                Open Dashboard
+              </a>
+            </>
+          ) : (
+            <>
+              <a className="anc-login" href="/login">
+                Log In
+              </a>
+              <a className="anc-header-cta" href="/signup">
+                Start For Free
+              </a>
+            </>
+          )}
           <button
             type="button"
             className="anc-menu-btn"
@@ -73,12 +94,20 @@ export function Header() {
             ))}
           </div>
           <div className="anc-menu-actions">
-            <a className="anc-menu-login" href="/login">
-              Log In
-            </a>
-            <a className="anc-menu-signup" href="/signup">
-              Start For Free
-            </a>
+            {signedIn ? (
+              <a className="anc-menu-signup" href="/dashboard/our-family" onClick={() => setOpen(false)}>
+                Open Dashboard
+              </a>
+            ) : (
+              <>
+                <a className="anc-menu-login" href="/login">
+                  Log In
+                </a>
+                <a className="anc-menu-signup" href="/signup">
+                  Start For Free
+                </a>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -193,6 +222,9 @@ export function Footer() {
             <button type="button" className="anc-footer-link">
               Cookie settings
             </button>
+            <a className="anc-footer-link" href="/krishna/CREDITS.md" target="_blank" rel="noopener noreferrer">
+              Artwork credits
+            </a>
           </nav>
           <div className="anc-footer-contact">
             <a href="mailto:support@ancestorii.com" className="anc-footer-link">

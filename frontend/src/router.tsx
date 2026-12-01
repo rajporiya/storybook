@@ -1,10 +1,22 @@
-import { Outlet } from '@tanstack/react-router';
+import { Outlet, redirect } from '@tanstack/react-router';
 import { createRouter, createRoute, createRootRoute } from '@tanstack/react-router';
 import { LandingPage } from './pages/LandingPage';
 import { SignupPage } from './pages/SignupPage';
 import { StoriesPage } from './pages/StoriesPage';
 import { MemoryBooksPage } from './pages/MemoryBooksPage';
 import { LoginPage } from './pages/LoginPage';
+import { FirstMemoryPage } from './pages/FirstMemoryPage';
+import { DashboardLayout } from './dashboard/DashboardLayout';
+import { OurFamilyPage } from './pages/dashboard/OurFamilyPage';
+import { MemoriesPage } from './pages/dashboard/MemoriesPage';
+import { PhotosPage } from './pages/dashboard/PhotosPage';
+import { LibraryPage } from './pages/dashboard/LibraryPage';
+import { LovedOnesPage } from './pages/dashboard/LovedOnesPage';
+import { TimelinePage } from './pages/dashboard/TimelinePage';
+import { CapsulesPage } from './pages/dashboard/CapsulesPage';
+import { QuestionsPage } from './pages/dashboard/QuestionsPage';
+import { InvitePage } from './pages/dashboard/InvitePage';
+import { SettingsPage } from './pages/dashboard/SettingsPage';
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -40,7 +52,107 @@ const loginRoute = createRoute({
   component: () => <LoginPage />,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, signupRoute, storiesRoute, memoryBooksRoute, loginRoute]);
+const firstMemoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/onboarding/first-memory',
+  component: () => <FirstMemoryPage />,
+});
+
+const dashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/dashboard',
+  component: () => <DashboardLayout />,
+});
+
+const dashboardIndexRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: '/',
+  beforeLoad: () => {
+    throw redirect({ to: '/dashboard/our-family' });
+  },
+});
+
+const ourFamilyRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'our-family',
+  component: () => <OurFamilyPage />,
+});
+
+const memoriesRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'memories',
+  component: () => <MemoriesPage />,
+});
+
+const photosRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'photos',
+  component: () => <PhotosPage />,
+});
+
+const libraryRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'library',
+  component: () => <LibraryPage />,
+});
+
+const lovedOnesRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'loved-ones',
+  component: () => <LovedOnesPage />,
+});
+
+const timelineRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'timeline',
+  component: () => <TimelinePage />,
+});
+
+const capsulesRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'capsules',
+  component: () => <CapsulesPage />,
+});
+
+const questionsRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'questions',
+  component: () => <QuestionsPage />,
+});
+
+const inviteRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'invite',
+  component: () => <InvitePage />,
+});
+
+const settingsRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'settings',
+  component: () => <SettingsPage />,
+});
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  signupRoute,
+  storiesRoute,
+  memoryBooksRoute,
+  loginRoute,
+  firstMemoryRoute,
+  dashboardRoute.addChildren([
+    dashboardIndexRoute,
+    ourFamilyRoute,
+    memoriesRoute,
+    photosRoute,
+    libraryRoute,
+    lovedOnesRoute,
+    timelineRoute,
+    capsulesRoute,
+    questionsRoute,
+    inviteRoute,
+    settingsRoute,
+  ]),
+]);
 
 export const router = createRouter({ routeTree });
 

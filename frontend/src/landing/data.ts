@@ -1,26 +1,23 @@
 // Content and media used by the StoryBook-style landing page.
-// Images are the original public assets, served through the reference CDN.
-
-const img = (path: string, w = 640) =>
-  `https://www.ancestorii.com/_next/image?url=${encodeURIComponent(path)}&w=${w}&q=75`;
+// Krishna artwork is stored locally in /public/krishna.
 
 export type HeroCard =
   | { kind: 'photo'; color: string; fg: string; label: string; src: string }
   | { kind: 'quote'; color: string; fg: string; text: string; who: string };
 
 export const heroCards: HeroCard[] = [
-  { kind: 'photo', color: '#FF2D87', fg: '#FFFFFF', label: 'Nan with the twins', src: img('/landing/hero-nan-twins.jpg') },
-  { kind: 'quote', color: '#2B4BFF', fg: '#FFFFFF', text: 'I knew the moment he asked me to dance.', who: 'Nan, on meeting Grandad' },
-  { kind: 'photo', color: '#FF7A1A', fg: '#FFFFFF', label: "Tom's sixth birthday", src: img('/landing/hero-sixth-birthday.jpg') },
-  { kind: 'quote', color: '#FF2D87', fg: '#0A0A0F', text: 'You were the loudest baby on the whole ward.', who: 'Mum' },
-  { kind: 'photo', color: '#12D3AC', fg: '#FFFFFF', label: 'The Day I Became a Dad', src: img('/landing/hero-became-a-dad.jpg') },
-  { kind: 'quote', color: '#0A0A0F', fg: '#FFFFFF', text: 'We had nothing, and we had everything.', who: 'Grandad' },
-  { kind: 'photo', color: '#2B4BFF', fg: '#FFFFFF', label: "Sunday dinner at Nan's", src: img('/landing/hero-sunday-dinner.jpg') },
-  { kind: 'quote', color: '#FF7A1A', fg: '#0A0A0F', text: 'Always leave the kitchen cleaner than you found it.', who: 'Nan' },
-  { kind: 'photo', color: '#FF2D87', fg: '#FFFFFF', label: 'Oma and baby Rose', src: img('/landing/hero-oma-baby-rose.jpg') },
-  { kind: 'quote', color: '#12D3AC', fg: '#0A0A0F', text: 'Your dad cried more than you did.', who: 'Mum' },
-  { kind: 'photo', color: '#FF7A1A', fg: '#FFFFFF', label: 'The whole family, Easter', src: img('/landing/hero-family-easter.jpg') },
-  { kind: 'quote', color: '#2B4BFF', fg: '#FFFFFF', text: 'Never go to bed on an argument.', who: 'Grandma June' },
+  { kind: 'photo', color: '#FF2D87', fg: '#FFFFFF', label: 'Krishna with the cows', src: '/krishna/krishna-with-cow.jpg' },
+  { kind: 'quote', color: '#2B4BFF', fg: '#FFFFFF', text: 'Whenever righteousness declines, I arise.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#FF7A1A', fg: '#FFFFFF', label: 'Krishna lifts Govardhan', src: '/krishna/krishna-govardhan.jpg' },
+  { kind: 'quote', color: '#FF2D87', fg: '#0A0A0F', text: 'The soul is never born and never dies.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#12D3AC', fg: '#FFFFFF', label: 'Nanda carries baby Krishna', src: '/krishna/krishna-nanda-yashoda-baby.jpg' },
+  { kind: 'quote', color: '#0A0A0F', fg: '#FFFFFF', text: 'Yoga is the journey of the self, through the self, to the self.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#2B4BFF', fg: '#FFFFFF', label: 'Krishna among the gopis', src: '/krishna/krishna-flute-vrindavan.jpg' },
+  { kind: 'quote', color: '#FF7A1A', fg: '#0A0A0F', text: 'Whatever you do, do it as an offering to me.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#FF2D87', fg: '#FFFFFF', label: 'Krishna and Radha', src: '/krishna/krishna-radha-spring.jpg' },
+  { kind: 'quote', color: '#12D3AC', fg: '#0A0A0F', text: 'A person can rise through the efforts of their own mind.', who: 'Lord Krishna · Bhagavad Gita' },
+  { kind: 'photo', color: '#FF7A1A', fg: '#FFFFFF', label: 'The flute player', src: '/krishna/krishna-flute-player.jpg' },
+  { kind: 'quote', color: '#2B4BFF', fg: '#FFFFFF', text: 'Set your heart upon your work, but never on its reward.', who: 'Lord Krishna · Bhagavad Gita' },
 ];
 
 export const featureTiles = [
@@ -45,17 +42,17 @@ export const reviews = [
   {
     color: 'var(--c2)', name: 'Andrea', place: 'Dudley, UK', city: 'Dudley, United Kingdom', dot: 'var(--c2)',
     quote: 'I recently lost my dad, so this book became incredibly special. It captured the essence of him and the life he lived. Our family will treasure it for years to come.',
-    src: 'https://www.ancestorii.com/_next/image?url=%2Ftestimonial4.png&w=640&q=75', alt: 'Andrea holding her printed StoryBook Memory Book about her dad', pos: '50% 40%',
+    src: '/krishna/krishna-peacock-portrait.jpg', alt: 'A devotional painting of Lord Krishna with a peacock feather', pos: '50% 40%',
   },
   {
     color: 'var(--c0)', name: 'Alison', place: 'Nevada, US', city: 'Nevada, United States', dot: 'var(--c0)',
     quote: 'I walked past my dad’s room and caught him looking through his memory book again. That’s the third time this week. StoryBook helped me turn years of photos into something he genuinely treasures.',
-    src: 'https://www.ancestorii.com/_next/image?url=%2FTestimonial2.png&w=640&q=75', alt: 'Alison and her dad holding his printed StoryBook Memory Book', pos: '50% 30%',
+    src: '/krishna/krishna-radha-spring.jpg', alt: 'Krishna and Radha in a flowering garden', pos: '50% 30%',
   },
   {
     color: 'var(--c1)', name: 'Nicole', place: 'Nampa, US', city: 'Nampa, United States', dot: 'var(--c1)',
     quote: 'In my case, I have external hard drives full of photos I never get to see, but StoryBook finally gave those memories a place where they can be easily enjoyed and shared.',
-    src: 'https://www.ancestorii.com/_next/image?url=%2Ftestimonial1.png&w=640&q=75', alt: 'Looking through a printed StoryBook Memory Book together', pos: '50% 35%',
+    src: '/krishna/krishna-flute-vrindavan.jpg', alt: 'Krishna with the cows and gopis in Vrindavan', pos: '50% 35%',
   },
 ];
 
@@ -90,10 +87,10 @@ export const albumFacts = [
 ];
 
 export const timelineItems = [
-  { date: 'March 2010', caption: 'She still says she won the snowball fight', color: 'var(--c1)', src: 'https://www.ancestorii.com/_next/image?url=%2Fsnow.jpg&w=640&q=75', alt: 'Dante as a boy in the snow with his little sister' },
-  { date: 'July 2010', caption: 'Me, pretending I was too cool to smile', color: 'var(--c0)', src: 'https://www.ancestorii.com/_next/image?url=%2Foutdoor.jpg&w=640&q=75', alt: 'Dante as a boy in a pink shirt and a cap, outdoors among the trees' },
-  { date: 'May 2011', caption: 'Me and my mum · The woman behind everything', color: 'var(--c2)', src: 'https://www.ancestorii.com/_next/image?url=%2Ffamily.jpg&w=640&q=75', alt: 'Dante as a boy, sitting on the living room floor with his mum' },
-  { date: 'May 2013', caption: 'Me and my sister in the garden · Mum’s favourite photo of us', color: 'var(--c3)', src: 'https://www.ancestorii.com/_next/image?url=%2Fgarden.jpg&w=640&q=75', alt: 'Dante’s little sister on a red toy tractor in the garden' },
+  { date: 'Vrindavan · Spring', caption: 'Krishna plays his flute by the Yamuna', color: 'var(--c1)', src: '/krishna/krishna-flute-vrindavan.jpg', alt: 'Lord Krishna playing his flute among cows and gopis in Vrindavan' },
+  { date: 'Braj · The monsoon', caption: 'Young Krishna lifts Govardhan', color: 'var(--c0)', src: '/krishna/krishna-govardhan.jpg', alt: 'Krishna lifting Mount Govardhan to shelter the villagers' },
+  { date: 'Vrindavan · First days', caption: 'Nanda carries baby Krishna', color: 'var(--c2)', src: '/krishna/krishna-nanda-yashoda-baby.jpg', alt: 'Nanda carrying baby Krishna on his shoulders through Vrindavan' },
+  { date: 'Vrindavan · The garden', caption: 'Krishna and Radha in the garden', color: 'var(--c3)', src: '/krishna/krishna-radha-spring.jpg', alt: 'Krishna and Radha seated together in a flowering garden' },
 ];
 
 export const timelineFacts = [
@@ -110,18 +107,18 @@ export const lovedChapters = [
 ];
 
 export const storiesLead = {
-  chip: 'Latest story · Childhood',
-  title: 'My 8th birthday',
-  excerpt: "I grew up in a big family, where it was never easy to bring everyone's schedules together. Perhaps that's why this memory has stayed so…",
-  by: 'By Monica Elena Codrescu · Daughter, sister and wife',
-  src: 'https://www.ancestorii.com/_next/image?url=https%3A%2F%2Fwekebqaooixjngznycnm.supabase.co%2Fstorage%2Fv1%2Fobject%2Fpublic%2Fstory-media%2F4a374b57-cf3e-44e4-a8db-d89bb8d5a6f8%2Fa13a98a5-a209-4379-a678-b3d86c32c1c8%2F0-1783030587254.jpeg&w=828&q=75',
+  chip: 'Latest story · Devotion',
+  title: 'The flute that called the village home',
+  excerpt: "In Vrindavan, the sound of Krishna’s flute was not a song you listened to. It was a place you returned to. Every cow, every child, every river knew it…",
+  by: 'By a devotee · Vrindavan',
+  src: '/krishna/krishna-flute-vrindavan.jpg',
 };
 
 export const storiesSide = [
-  { chip: 'Family', dot: 'var(--c1)', color: 'var(--c1)', title: 'Rest in Peace, Oma.', by: 'By Gülin Langbroek · Sister, Daughter, Actor', src: 'https://www.ancestorii.com/_next/image?url=https%3A%2F%2Fwekebqaooixjngznycnm.supabase.co%2Fstorage%2Fv1%2Fobject%2Fpublic%2Fstory-media%2Ff5a5f00d-e1dc-4c80-9898-341eec35257c%2Fe6236273-88f5-44aa-a475-9b0ad76c02a2%2F0-1781203022697.jpg&w=640&q=75' },
-  { chip: 'Family', dot: 'var(--c2)', color: 'var(--c2)', title: 'Where his childhood found its way to our family', by: 'By Sian · Mother of 2', src: 'https://www.ancestorii.com/_next/image?url=https%3A%2F%2Fwekebqaooixjngznycnm.supabase.co%2Fstorage%2Fv1%2Fobject%2Fpublic%2Fstory-media%2F526650d4-3feb-485d-9db5-26eb4583fa65%2F44ff1ade-bb3c-4fde-a8de-a341506006c3%2F0-1780492691461.jpeg&w=640&q=75' },
-  { chip: 'Family', dot: 'var(--c3)', color: 'var(--c3)', title: 'A tribute to Grandma June Bug', by: 'By Nicole Zechmann', src: 'https://www.ancestorii.com/_next/image?url=https%3A%2F%2Fwekebqaooixjngznycnm.supabase.co%2Fstorage%2Fv1%2Fobject%2Fpublic%2Fstory-media%2Fbc4517cc-e712-4859-892b-17178eea6428%2F4f52c9e8-88a9-4293-8142-37351dfa7a8a%2F0-1779860194568.jpg&w=640&q=75' },
-  { chip: 'Family', dot: 'var(--c0)', color: 'var(--c0)', title: 'The Day I Became a Dad', by: 'By Isaiah Sanders', src: 'https://www.ancestorii.com/_next/image?url=https%3A%2F%2Fwekebqaooixjngznycnm.supabase.co%2Fstorage%2Fv1%2Fobject%2Fpublic%2Fstory-media%2Fa6d20e74-0856-4dac-9eda-1a10385f2bda%2Fa1aa6a29-9cce-4fe9-91b5-eb4e74dce7ef%2F0-1779831691694.jpg&w=640&q=75' },
+  { chip: 'Devotion', dot: 'var(--c1)', color: 'var(--c1)', title: 'The day Govardhan rose', by: 'By a shepherd of Braj', src: '/krishna/krishna-govardhan.jpg' },
+  { chip: 'Love', dot: 'var(--c2)', color: 'var(--c2)', title: 'Radha’s first monsoon', by: 'By a gopi of Vrindavan', src: '/krishna/krishna-radha-spring.jpg' },
+  { chip: 'Family', dot: 'var(--c3)', color: 'var(--c3)', title: 'Nanda’s first morning', by: 'By Yashoda · Mother', src: '/krishna/krishna-nanda-yashoda-baby.jpg' },
+  { chip: 'Childhood', dot: 'var(--c0)', color: 'var(--c0)', title: 'The feather in his crown', by: 'By a child of Vrindavan', src: '/krishna/krishna-peacock-portrait.jpg' },
 ];
 
 export const storyFacts = [
@@ -197,7 +194,7 @@ export const footerCols = [
 ];
 
 export const appBadges = {
-  black: 'https://www.ancestorii.com/badges/black.svg',
-  white: 'https://www.ancestorii.com/badges/white.svg',
-  google: 'https://www.ancestorii.com/badges/google.svg',
+  black: '/badges/black.svg',
+  white: '/badges/white.svg',
+  google: '/badges/google.svg',
 };

@@ -178,20 +178,20 @@ export function MyFamily() {
             <div className="anc-photo">
               <img
                 className="anc-cover"
-                src="https://www.ancestorii.com/_next/image?url=%2Fsnow.jpg&w=640&q=75"
-                alt="Dante as a boy in the snow with his little sister, a snowball in his hand"
+                src="/krishna/krishna-flute-vrindavan.jpg"
+                alt="Lord Krishna playing his flute among the cows and gopis in Vrindavan"
                 style={{ objectPosition: '35% 50%' }}
                 loading="lazy"
               />
             </div>
             <span className="anc-story-chip">
               <span className="anc-story-chip-dot" />
-              Dante’s family
+              Vrindavan · The divine family
             </span>
           </div>
           <figcaption className="anc-mf-caption">
-            <span className="anc-mf-caption-quote">She still says she won the snowball fight.</span>
-            <span className="anc-mf-caption-by">Dante, who built StoryBook, with his sister&nbsp;· March&nbsp;2010</span>
+            <span className="anc-mf-caption-quote">Whenever the flute played, the whole village listened.</span>
+            <span className="anc-mf-caption-by">Lord Krishna · Vrindavan</span>
           </figcaption>
         </figure>
 
@@ -382,32 +382,32 @@ export function Albums() {
             <div className="anc-albums-photo">
               <img
                 className="anc-cover"
-                src="https://www.ancestorii.com/_next/image?url=%2Fgarden.jpg&w=640&q=75"
-                alt="Dante’s little sister on a red toy tractor in the garden, with Dante playing behind her"
+                src="/krishna/krishna-radha-spring.jpg"
+                alt="Krishna and Radha seated together in a flowering garden"
                 loading="lazy"
               />
             </div>
             <span className="anc-story-chip anc-albums-chip">
               <span className="anc-story-chip-dot" />
-              Dante’s family
+              Vrindavan · Album
             </span>
           </div>
           <dl className="anc-albums-label">
             <div className="anc-albums-row">
               <dt className="anc-albums-term">Title</dt>
-              <dd className="anc-albums-value">Me and my sister in the garden</dd>
+              <dd className="anc-albums-value">Krishna and Radha in the garden</dd>
             </div>
             <div className="anc-albums-row">
               <dt className="anc-albums-term">When was this?</dt>
-              <dd className="anc-albums-value">May 2013</dd>
+              <dd className="anc-albums-value">A spring evening</dd>
             </div>
             <div className="anc-albums-row">
               <dt className="anc-albums-term">The Story</dt>
-              <dd className="anc-albums-value">Mum’s favourite photo of us.</dd>
+              <dd className="anc-albums-value">The garden where the gopis gathered.</dd>
             </div>
           </dl>
           <figcaption className="anc-albums-credit">
-            Dante’s photo and his own caption, set out the way an album photo holds them.
+            A classical Krishna painting, set out the way an album photo holds its story.
           </figcaption>
         </figure>
 
@@ -480,7 +480,7 @@ export function Timelines() {
             </li>
           ))}
         </ul>
-        <figcaption className="anc-credit">Dante’s family photos, now in date order.</figcaption>
+        <figcaption className="anc-credit">Krishna paintings, now in date order.</figcaption>
       </figure>
 
       <div className="anc-split">
@@ -547,14 +547,14 @@ export function Voices() {
               <div className="anc-voices-photo">
                 <img
                   className="anc-cover"
-                  src="https://www.ancestorii.com/_next/image?url=%2Ffamily.jpg&w=640&q=75"
-                  alt="Dante as a boy, sitting on the living room floor with his mum"
+                  src="/krishna/krishna-nanda-yashoda-baby.jpg"
+                  alt="Nanda carrying baby Krishna through Vrindavan"
                   loading="lazy"
                 />
               </div>
               <span className="anc-story-chip">
                 <span className="anc-story-chip-dot" />
-                Me and my mum&nbsp;· May 2011
+                Nanda and baby Krishna&nbsp;· First days
               </span>
             </div>
           </figure>

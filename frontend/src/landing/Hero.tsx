@@ -216,7 +216,7 @@ export function Hero() {
                     <div className="anc-quote-mark">“</div>
                     <div className="anc-quote-text">{card.text}</div>
                     <div className="anc-quote-by">
-                      <span className="anc-quote-initial">{card.who.charAt(0)}</span>
+                      <span className="anc-quote-initial">{card.who.startsWith('Lord ') ? 'K' : card.who.charAt(0)}</span>
                       <span className="anc-quote-name">{card.who}</span>
                     </div>
                   </div>
