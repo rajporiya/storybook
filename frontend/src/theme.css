@@ -85,6 +85,14 @@ body {
   box-shadow: none;
 }
 
+.anc-page .anc-nav-link.is-active,
+.anc-page .anc-login.is-active,
+.anc-page .anc-menu-link.is-active {
+  background: #111827;
+  color: #ffffff;
+  box-shadow: none;
+}
+
 .anc-page .anc-header-cta {
   background: #111827;
   color: #ffffff;

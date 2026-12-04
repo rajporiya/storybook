@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useRouterState } from '@tanstack/react-router';
 import { footerCols } from './data';
 import { Logo, MenuIcon, XIcon, AppBadges } from './ui';
 
@@ -10,11 +11,17 @@ const nav = [
 ];
 
 export function Header() {
+  const location = useRouterState({ select: (state) => state.location });
   const [open, setOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(() => {
     if (typeof window === 'undefined') return false;
     return Boolean(window.localStorage.getItem('storybook.token'));
   });
+  const isActive = (href: string) => {
+    const [path, hash] = href.split('#', 2);
+    return location.pathname === (path || '/') && (!hash || location.hash === `#${hash}`);
+  };
+  const isFamilyActive = location.pathname.startsWith('/dashboard');
 
   useEffect(() => {
     setSignedIn(Boolean(window.localStorage.getItem('storybook.token')));
@@ -40,7 +47,12 @@ export function Header() {
         <Logo href="/" />
         <nav className="anc-nav" aria-label="Main">
           {nav.map((item) => (
-            <a className="anc-nav-link" href={item.href} key={item.label}>
+            <a
+              className={`anc-nav-link${isActive(item.href) ? ' is-active' : ''}`}
+              href={item.href}
+              key={item.label}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+            >
               {item.label}
             </a>
           ))}
@@ -48,7 +60,11 @@ export function Header() {
         <div className="anc-header-actions">
           {signedIn ? (
             <>
-              <a className="anc-login" href="/dashboard/our-family">
+              <a
+                className={`anc-login${isFamilyActive ? ' is-active' : ''}`}
+                href="/dashboard/our-family"
+                aria-current={isFamilyActive ? 'page' : undefined}
+              >
                 My Family
               </a>
               <a className="anc-header-cta" href="/dashboard/our-family">
@@ -87,7 +103,13 @@ export function Header() {
           </div>
           <div className="anc-menu-links">
             {nav.map((item) => (
-              <a className="anc-menu-link" href={item.href} key={item.label} onClick={() => setOpen(false)}>
+              <a
+                className={`anc-menu-link${isActive(item.href) ? ' is-active' : ''}`}
+                href={item.href}
+                key={item.label}
+                onClick={() => setOpen(false)}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+              >
                 <span className="anc-menu-dot" style={{ ['--dot' as string]: item.dot }} />
                 {item.label}
               </a>
