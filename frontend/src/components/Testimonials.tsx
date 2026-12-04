@@ -26,8 +26,8 @@ export function Testimonials() {
   return (
     <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#fff' }}>
       <Container maxWidth="lg">
-        <Typography variant="overline" sx={{ color: '#8b6f47', fontWeight: 700 }}>In their own words.</Typography>
-        <Typography variant="h3" sx={{ color: '#2b2014', mb: 4, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
+        <Typography variant="overline" sx={{ color: '#64748b', fontWeight: 700 }}>In their own words.</Typography>
+        <Typography variant="h3" sx={{ color: '#111827', mb: 4, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
           Real families on what it meant to finally give their memories a home.
         </Typography>
         <Grid container spacing={3}>
@@ -36,10 +36,10 @@ export function Testimonials() {
               <Card elevation={2} sx={{ height: '100%', borderRadius: 3, overflow: 'hidden' }}>
                 <img src={t.img} alt={t.name} style={{ width: '100%', height: 220, objectFit: 'cover' }} />
                 <CardContent>
-                  <FormatQuoteIcon sx={{ color: '#c9b99a' }} />
-                  <Typography variant="body1" sx={{ fontStyle: 'italic', color: '#2b2014', mb: 2 }}>{t.quote}</Typography>
+                  <FormatQuoteIcon sx={{ color: '#cbd5e1' }} />
+                  <Typography variant="body1" sx={{ fontStyle: 'italic', color: '#111827', mb: 2 }}>{t.quote}</Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Avatar sx={{ bgcolor: '#5a4630' }}>{t.name[0]}</Avatar>
+                    <Avatar sx={{ bgcolor: '#475569' }}>{t.name[0]}</Avatar>
                     <Box>
                       <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{t.name}</Typography>
                       <Typography variant="caption" color="text.secondary">{t.place}</Typography>

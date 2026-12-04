@@ -11,19 +11,19 @@ const faqs = [
 
 export function FAQSection() {
   return (
-    <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#faf7f2' }}>
+    <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#f8fafc' }}>
       <Container maxWidth="md">
-        <Typography variant="overline" sx={{ color: '#8b6f47', fontWeight: 700 }}>Before you start.</Typography>
-        <Typography variant="h3" sx={{ color: '#2b2014', mb: 4, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
+        <Typography variant="overline" sx={{ color: '#64748b', fontWeight: 700 }}>Before you start.</Typography>
+        <Typography variant="h3" sx={{ color: '#111827', mb: 4, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
           Straight answers on privacy, cost, the app and your photos.
         </Typography>
         {faqs.map((f) => (
           <Accordion key={f.q} sx={{ mb: 1, borderRadius: 2 }}>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography sx={{ fontWeight: 600, color: '#2b2014' }}>{f.q}</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#111827' }}>{f.q}</Typography>
             </AccordionSummary>
             <AccordionDetails>
-              <Typography sx={{ color: '#5a4630' }}>{f.a}</Typography>
+              <Typography sx={{ color: '#475569' }}>{f.a}</Typography>
             </AccordionDetails>
           </Accordion>
         ))}

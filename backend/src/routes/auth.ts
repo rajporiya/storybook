@@ -5,8 +5,25 @@ import { User } from '../models/User.js';
 import { registerSchema, loginSchema } from '../validators/auth.js';
 import { env } from '../config/env.js';
 import { redis } from '../config/redis.js';
+import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
+import { ensureFamily } from './family-helpers.js';
 
 export const authRouter = Router();
+
+function publicUser(user: { _id: unknown; name: string; email: string; onboardingCompleted?: boolean; familyId?: unknown }) {
+  return {
+    id: String(user._id),
+    name: user.name,
+    email: user.email,
+    onboardingComplete: user.onboardingCompleted === true,
+    familyId: user.familyId ? String(user.familyId) : null,
+  };
+}
+
+function cacheSession(userId: unknown, token: string) {
+  if (redis.status !== 'ready') return;
+  void redis.set(`session:${String(userId)}`, token, 'EX', 60 * 60 * 24 * 7).catch(() => {});
+}
 
 authRouter.post('/register', async (req, res) => {
   try {
@@ -15,9 +32,14 @@ authRouter.post('/register', async (req, res) => {
     if (existing) return res.status(409).json({ error: 'Email already in use' });
     const passwordHash = await bcrypt.hash(data.password, 10);
     const user = await User.create({ name: data.name, email: data.email, passwordHash });
+    const family = await ensureFamily(user as any);
+    if (data.familyName) {
+      family.name = data.familyName;
+      await family.save();
+    }
     const token = jwt.sign({ sub: user._id, email: user.email }, env.jwtSecret, { expiresIn: env.jwtExpiresIn as any });
-    await redis.set(`session:${user._id}`, token, 'EX', 60 * 60 * 24 * 7).catch(() => {});
-    res.status(201).json({ token, user: { id: user._id, name: user.name, email: user.email } });
+    cacheSession(user._id, token);
+    res.status(201).json({ token, user: publicUser(user) });
   } catch (e: any) {
     res.status(400).json({ error: e.message ?? 'Invalid input' });
   }
@@ -30,11 +52,25 @@ authRouter.post('/login', async (req, res) => {
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
     const ok = await bcrypt.compare(data.password, user.passwordHash);
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
+    await ensureFamily(user as any);
     const token = jwt.sign({ sub: user._id, email: user.email }, env.jwtSecret, { expiresIn: env.jwtExpiresIn as any });
-    await redis.set(`session:${user._id}`, token, 'EX', 60 * 60 * 24 * 7).catch(() => {});
-    res.json({ token, user: { id: user._id, name: user.name, email: user.email } });
+    cacheSession(user._id, token);
+    res.json({ token, user: publicUser(user) });
   } catch (e: any) {
     res.status(400).json({ error: e.message ?? 'Invalid input' });
+  }
+});
+
+authRouter.get('/me', requireAuth, async (req, res) => {
+  try {
+    const userId = (req as AuthedRequest).userId;
+    if (!userId) return res.status(401).json({ error: 'Please log in to continue' });
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ error: 'Account not found' });
+    await ensureFamily(user as any);
+    res.json({ user: publicUser(user) });
+  } catch {
+    res.status(500).json({ error: 'Could not load your account' });
   }
 });
 
@@ -43,7 +79,7 @@ authRouter.post('/logout', async (req, res) => {
   if (auth?.startsWith('Bearer ')) {
     try {
       const decoded = jwt.verify(auth.slice(7), env.jwtSecret) as any;
-      await redis.del(`session:${decoded.sub}`).catch(() => {});
+      if (redis.status === 'ready') await redis.del(`session:${decoded.sub}`).catch(() => {});
     } catch {}
   }
   res.json({ ok: true });

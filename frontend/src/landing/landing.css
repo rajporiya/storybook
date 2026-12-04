@@ -3,26 +3,18 @@
    ------------------------------------------------------------------ */
 
 .anc-page {
-  --c0: #ff2d87;
-  --c1: #2b4bff;
-  --c2: #ff7a1a;
-  --c3: #12d3ac;
-  --ink: #0a0a0f;
-  --hover: #f2f2f4;
-  --hairline: 0 0 0 1.5px rgba(10, 10, 15, 0.08);
+  --c0: #e0e7ff;
+  --c1: #111827;
+  --c2: #e2e8f0;
+  --c3: #94a3b8;
+  --ink: #0f172a;
+  --hover: #f1f5f9;
+  --hairline: 0 0 0 1.5px rgba(15, 23, 42, 0.08);
   position: relative;
   display: flex;
   flex-direction: column;
   overflow: clip;
-  background-color: #fff;
-  background-image: radial-gradient(560px 460px, rgba(255, 45, 135, 0.2), rgba(255, 45, 135, 0)),
-    radial-gradient(540px 440px, rgba(43, 75, 255, 0.18), rgba(43, 75, 255, 0)),
-    radial-gradient(540px 440px, rgba(43, 75, 255, 0.18), rgba(43, 75, 255, 0)),
-    radial-gradient(560px 460px, rgba(255, 45, 135, 0.2), rgba(255, 45, 135, 0));
-  background-position: -620px 1400px, calc(100% + 600px) 1950px, -600px 300px,
-    calc(100% + 620px) 850px;
-  background-size: 1120px 2200px, 1080px 2200px, 1080px 2200px, 1120px 2200px;
-  background-repeat: repeat-y;
+  background-color: #ffffff;
   color: var(--ink);
   font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   line-height: normal;
@@ -76,7 +68,7 @@
   height: 1050px;
   pointer-events: none;
   overflow: hidden;
-  mask-image: linear-gradient(#000 78%, transparent);
+  mask-image: linear-gradient(#000000 78%, transparent);
   z-index: 0;
 }
 .anc-glow-top,
@@ -158,7 +150,7 @@
   padding: 13px 22px;
   border-radius: 14px;
   background: var(--ink);
-  color: #fff;
+  color: #ffffff;
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
@@ -173,7 +165,7 @@
   justify-content: center;
   border: 2px solid var(--ink);
   border-radius: 14px;
-  background: #fff;
+  background: #ffffff;
   color: var(--ink);
   cursor: pointer;
   margin-left: 4px;
@@ -215,7 +207,7 @@
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: rgba(10, 10, 15, 0.4);
+  background: rgba(15, 23, 42, 0.4);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s, visibility linear 0.2s;
@@ -234,8 +226,8 @@
   overflow-y: auto;
   padding: 10px 12px 14px;
   border-radius: 28px;
-  background: #fff;
-  box-shadow: 0 30px 60px -30px rgba(10, 10, 15, 0.6);
+  background: #ffffff;
+  box-shadow: 0 30px 60px -30px rgba(15, 23, 42, 0.6);
   transform: translateY(-14px);
   transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -299,7 +291,7 @@
 }
 .anc-menu-signup {
   background: var(--ink);
-  color: #fff;
+  color: #ffffff;
 }
 @media (hover: hover) {
   .anc-menu-link:hover {
@@ -315,16 +307,16 @@
   padding: 11px 11px 11px 28px;
   border-radius: 18px;
   background: var(--ink);
-  color: #fff;
+  color: #ffffff;
   font-size: 17px;
   font-weight: 700;
   transition: transform 0.2s;
 }
 .anc-btn-shadow {
-  box-shadow: 0 22px 40px -20px rgba(10, 10, 15, 0.7);
+  box-shadow: 0 22px 40px -20px rgba(15, 23, 42, 0.7);
 }
 .anc-btn-light {
-  background: #fff;
+  background: #ffffff;
   color: var(--ink);
 }
 .anc-arrow-tile {
@@ -333,7 +325,7 @@
   flex: 0 0 auto;
   border-radius: 12px;
   background: linear-gradient(135deg, var(--c0), var(--c2));
-  color: #fff;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -350,16 +342,16 @@
   min-height: 62px;
   border: 2px solid var(--ink);
   border-radius: 18px;
-  background: #fff;
+  background: #ffffff;
   color: var(--ink);
   font-size: 17px;
   font-weight: 700;
   transition: background-color 0.2s, color 0.2s, transform 0.2s;
 }
 .anc-btn-outline-dark {
-  border-color: #fff;
+  border-color: #ffffff;
   background: transparent;
-  color: #fff;
+  color: #ffffff;
 }
 @media (hover: hover) {
   .anc-btn-primary:hover {
@@ -370,10 +362,10 @@
   }
   .anc-btn-outline:hover {
     background: var(--ink);
-    color: #fff;
+    color: #ffffff;
   }
   .anc-btn-outline-dark:hover {
-    background: #fff;
+    background: #ffffff;
     color: var(--ink);
   }
 }
@@ -392,7 +384,7 @@
   padding: 9px 16px 9px 12px;
   border-radius: 999px;
   background: var(--ink);
-  color: #fff;
+  color: #ffffff;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -628,7 +620,7 @@
   padding: 8px;
   border-radius: 26px;
   background: var(--card);
-  box-shadow: 0 30px 60px -30px rgba(10, 10, 15, 0.5);
+  box-shadow: 0 30px 60px -30px rgba(15, 23, 42, 0.5);
 }
 .anc-photo-inner {
   position: relative;
@@ -636,7 +628,7 @@
   height: 100%;
   border-radius: 19px;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
 }
 .anc-cover {
   position: absolute;
@@ -662,12 +654,12 @@
   min-width: 0;
   padding: 8px 13px 8px 9px;
   border-radius: 999px;
-  background: #fff;
+  background: #ffffff;
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 6px 16px -8px rgba(10, 10, 15, 0.5);
+  box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.5);
 }
 .anc-chip span:last-child {
   overflow: hidden;
@@ -690,7 +682,7 @@
   border-radius: 26px;
   background: var(--card);
   color: var(--fg);
-  box-shadow: 0 30px 60px -30px rgba(10, 10, 15, 0.55);
+  box-shadow: 0 30px 60px -30px rgba(15, 23, 42, 0.55);
 }
 .anc-quote-mark {
   height: 44px;
@@ -741,7 +733,7 @@
   padding: 0 14px 0 12px;
   border: 0;
   border-radius: 999px;
-  background: #fff;
+  background: #ffffff;
   color: var(--ink);
   box-shadow: inset 0 0 0 2px var(--ink);
   font-family: inherit;
@@ -920,7 +912,7 @@
   aspect-ratio: 4 / 3;
   border-radius: 19px;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
 }
 .anc-story-chip {
   position: absolute;
@@ -933,14 +925,14 @@
   gap: 8px;
   padding: 8px 13px 8px 10px;
   border-radius: 999px;
-  background: #fff;
+  background: #ffffff;
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 6px 16px -8px rgba(10, 10, 15, 0.5);
+  box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.5);
 }
 .anc-story-chip-dot {
   width: 10px;
@@ -1015,7 +1007,7 @@
   column-gap: 14px;
   padding: 18px 18px 20px;
   border-radius: 22px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: var(--hairline);
 }
 .anc-mf-card-dot {
@@ -1060,7 +1052,7 @@
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--c1);
-  color: #fff;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1149,7 +1141,7 @@
     margin-top: 22px;
     padding: 12px 16px 12px 20px;
     border-radius: 999px;
-    background: #fff;
+    background: #ffffff;
     color: var(--ink);
     box-shadow: inset 0 0 0 2px var(--ink);
     font-size: 15px;
@@ -1195,7 +1187,7 @@
   aspect-ratio: 4 / 3;
   border-radius: 18px;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
 }
 .anc-review-photo img {
   object-position: var(--pos-phone, var(--pos));
@@ -1535,7 +1527,7 @@
   aspect-ratio: 3 / 4;
   border-radius: 14px;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
 }
 .anc-albums-label {
   min-width: 0;
@@ -1809,7 +1801,7 @@
   aspect-ratio: 4 / 3;
   border-radius: 11px;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
 }
 .anc-node-caption {
   grid-area: caption;
@@ -1836,7 +1828,7 @@
   padding: 26px 20px 28px;
   border-radius: 26px;
   background: var(--c1);
-  color: #fff;
+  color: #ffffff;
 }
 .anc-people-title {
   margin: 16px 0 0;
@@ -1866,7 +1858,7 @@
   column-gap: 10px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: #fff;
+  background: #ffffff;
   color: var(--ink);
 }
 .anc-people-chapters li::before {
@@ -2012,7 +2004,7 @@
   aspect-ratio: 4 / 3;
   border-radius: 18px;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
 }
 .anc-voices-quote {
   margin: 24px 4px 0;
@@ -2089,7 +2081,7 @@
 .anc-capsule-chips li {
   padding: 8px 13px;
   border-radius: 999px;
-  background: #fff;
+  background: #ffffff;
   font-size: 13px;
   font-weight: 700;
 }
@@ -2184,7 +2176,7 @@
   aspect-ratio: 4 / 3;
   border-radius: 19px;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
 }
 .anc-story-frame-lead .anc-story-photo {
   aspect-ratio: 5 / 4;
@@ -2458,7 +2450,7 @@
   flex-direction: column;
   min-width: 0;
   border-radius: 26px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: var(--hairline);
   overflow: hidden;
 }
@@ -2488,7 +2480,7 @@
   width: calc(var(--p) * 0.8px);
   height: 100%;
   border-radius: 4px 4px 0 0;
-  background: #fff;
+  background: #ffffff;
 }
 .anc-shapes {
   display: flex;
@@ -2506,7 +2498,7 @@
   width: calc(var(--w) / 140 * 80%);
   aspect-ratio: var(--w) / var(--h);
   border-radius: 3px;
-  background: #fff;
+  background: #ffffff;
 }
 .anc-sizes {
   margin: 10px 0 0;
@@ -2704,12 +2696,12 @@
 }
 .anc-faq-item {
   border-radius: 22px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: var(--hairline);
   transition: box-shadow 0.25s;
 }
 .anc-faq-item[open] {
-  box-shadow: var(--hairline), 0 24px 50px -36px rgba(10, 10, 15, 0.45);
+  box-shadow: var(--hairline), 0 24px 50px -36px rgba(15, 23, 42, 0.45);
 }
 .anc-faq-q {
   display: flex;
@@ -2737,7 +2729,7 @@
   flex: 0 0 auto;
   border-radius: 12px;
   background: var(--ink);
-  color: #fff;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2784,7 +2776,7 @@
   border-radius: 40px;
   text-align: center;
   background: var(--ink);
-  color: #fff;
+  color: #ffffff;
 }
 .anc-cta-pink,
 .anc-cta-blue {
@@ -2902,7 +2894,7 @@
   font-size: 15px;
   line-height: 1.55;
   font-weight: 500;
-  color: rgba(10, 10, 15, 0.72);
+  color: rgba(15, 23, 42, 0.72);
   text-wrap: pretty;
 }
 .anc-footer-badges {
@@ -3017,13 +3009,13 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: inset 0 0 0 2px var(--ink);
   transition: background-color 0.2s, color 0.2s;
 }
 .anc-social:hover {
   background: var(--ink);
-  color: #fff;
+  color: #ffffff;
 }
 @media (max-width: 1099px) {
   .anc-footer-cols {
@@ -3043,10 +3035,10 @@
     gap: 0;
   }
   .anc-footer-group {
-    border-top: 1.5px solid rgba(10, 10, 15, 0.1);
+    border-top: 1.5px solid rgba(15, 23, 42, 0.1);
   }
   .anc-footer-group:last-child {
-    border-bottom: 1.5px solid rgba(10, 10, 15, 0.1);
+    border-bottom: 1.5px solid rgba(15, 23, 42, 0.1);
   }
   .anc-group-head {
     min-height: 54px;

@@ -4,9 +4,9 @@ import './memory-books.css';
 import '../landing/landing.css';
 
 const coverStyles = [
-  { label: 'Garden', title: 'A year of Sundays', note: 'THE PATEL FAMILY · 2025', tone: '#8fae8a', accent: '#e9c88c' },
-  { label: 'Keepsake', title: 'All the little things', note: 'OUR FAMILY · EST. 1987', tone: '#d88772', accent: '#f1d8b7' },
-  { label: 'Bright', title: 'Growing up together', note: 'THE MARTIN FAMILY · VOL. 1', tone: '#6289bf', accent: '#f2cb68' },
+  { label: 'Garden', title: 'A year of Sundays', note: 'THE PATEL FAMILY · 2025', tone: '#4f46e5', accent: '#c7d2fe' },
+  { label: 'Keepsake', title: 'All the little things', note: 'OUR FAMILY · EST. 1987', tone: '#1e293b', accent: '#e2e8f0' },
+  { label: 'Bright', title: 'Growing up together', note: 'THE MARTIN FAMILY · VOL. 1', tone: '#64748b', accent: '#f8fafc' },
 ];
 
 const steps = [

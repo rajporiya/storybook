@@ -19,11 +19,11 @@ export function HowItWorks() {
   return (
     <Box id="how" sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#fff' }}>
       <Container maxWidth="lg">
-        <Typography variant="overline" sx={{ color: '#8b6f47', fontWeight: 700 }}>How it works</Typography>
-        <Typography variant="h3" sx={{ color: '#2b2014', mb: 1, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
+        <Typography variant="overline" sx={{ color: '#64748b', fontWeight: 700 }}>How it works</Typography>
+        <Typography variant="h3" sx={{ color: '#111827', mb: 1, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
           Everything you can keep, share and print.
         </Typography>
-        <Typography sx={{ color: '#5a4630', mb: 4, maxWidth: 720 }}>
+        <Typography sx={{ color: '#475569', mb: 4, maxWidth: 720 }}>
           A private space for the people you invite, a public feed for the stories you choose to share, and prints made from your family’s photos. Pick one to see how it works.
         </Typography>
         <Tabs value={value} onChange={(_, v) => setValue(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 4, borderBottom: 1, borderColor: 'divider' }}>
@@ -31,8 +31,8 @@ export function HowItWorks() {
         </Tabs>
         <Grid container spacing={4} alignItems="center">
           <Grid item xs={12} md={6}>
-            <Typography variant="h4" sx={{ color: '#2b2014', mb: 2, fontFamily: 'Fraunces, Georgia, serif' }}>{t.title}</Typography>
-            <Typography sx={{ color: '#5a4630', mb: 3, lineHeight: 1.7 }}>{t.desc}</Typography>
+            <Typography variant="h4" sx={{ color: '#111827', mb: 2, fontFamily: 'Fraunces, Georgia, serif' }}>{t.title}</Typography>
+            <Typography sx={{ color: '#475569', mb: 3, lineHeight: 1.7 }}>{t.desc}</Typography>
             <List>
               {['Private to the family you invite', 'Unlimited albums, timelines, capsules and loved ones', 'Works on iPhone, Android and the web'].map((x) => (
                 <ListItem key={x} disableGutters>

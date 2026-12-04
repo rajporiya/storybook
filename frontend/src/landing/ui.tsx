@@ -112,10 +112,10 @@ export function PauseIcon({ size = 14 }: IconProps) {
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 19 30" aria-hidden="true" focusable="false">
-      <circle cx="4" cy="4" r="4" fill="#FF2D87" />
-      <rect y="10" width="8" height="20" rx="4" fill="#0A0A0F" />
-      <circle cx="15" cy="11" r="4" fill="#2B4BFF" />
-      <rect x="11" y="17" width="8" height="13" rx="4" fill="#0A0A0F" />
+      <circle cx="4" cy="4" r="4" fill="#4f46e5" />
+      <rect y="10" width="8" height="20" rx="4" fill="#0f172a" />
+      <circle cx="15" cy="11" r="4" fill="#a5b4fc" />
+      <rect x="11" y="17" width="8" height="13" rx="4" fill="#0f172a" />
     </svg>
   );
 }
@@ -141,11 +141,11 @@ export function Badge({ dot = 'var(--c2)', children }: { dot?: string; children:
 export function AppBadges({ variant = 'black' }: { variant?: 'black' | 'white' }) {
   return (
     <div className="anc-badges">
-      <a href="https://apps.apple.com/app/id6784750387" target="_blank" rel="noopener noreferrer">
-        <img src={variant === 'white' ? 'https://www.ancestorii.com/badges/white.svg' : 'https://www.ancestorii.com/badges/black.svg'} alt="Download StoryBook on the App Store" width={132} height={44} loading="lazy" />
+      <a href="/signup">
+        <img src={variant === 'white' ? '/badges/white.svg' : '/badges/black.svg'} alt="Download StoryBook on the App Store" width={132} height={44} loading="lazy" />
       </a>
-      <a href="https://play.google.com/store/apps/details?id=com.ancestorii.app" target="_blank" rel="noopener noreferrer">
-        <img src="https://www.ancestorii.com/badges/google.svg" alt="Get StoryBook on Google Play" width={148} height={44} loading="lazy" />
+      <a href="/signup">
+        <img src="/badges/google.svg" alt="Get StoryBook on Google Play" width={148} height={44} loading="lazy" />
       </a>
     </div>
   );

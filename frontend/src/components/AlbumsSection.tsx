@@ -16,11 +16,11 @@ export function AlbumsSection() {
   return (
     <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#fff' }}>
       <Container maxWidth="lg">
-        <Chip label="Albums and Library" sx={{ mb: 2, backgroundColor: '#e8ddc8', color: '#5a4630' }} />
-        <Typography variant="h3" sx={{ color: '#2b2014', mb: 2, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
+        <Chip label="Albums and Library" sx={{ mb: 2, backgroundColor: '#f1f5f9', color: '#475569' }} />
+        <Typography variant="h3" sx={{ color: '#111827', mb: 2, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
           Photos with the story still attached.
         </Typography>
-        <Typography sx={{ color: '#5a4630', mb: 4, maxWidth: 760, lineHeight: 1.7 }}>
+        <Typography sx={{ color: '#475569', mb: 4, maxWidth: 760, lineHeight: 1.7 }}>
           Gather the photos from one chapter of life into an album, then let the family add what a picture can’t say. Albums are unlimited on every plan.
         </Typography>
         <Grid container spacing={4} alignItems="center" sx={{ mb: 4 }}>
@@ -36,7 +36,7 @@ export function AlbumsSection() {
             </Card>
           </Grid>
           <Grid item xs={12} md={6}>
-            <Typography variant="h5" sx={{ color: '#2b2014', mb: 2, fontFamily: 'Fraunces, Georgia, serif' }}>What albums do</Typography>
+            <Typography variant="h5" sx={{ color: '#111827', mb: 2, fontFamily: 'Fraunces, Georgia, serif' }}>What albums do</Typography>
             <List>
               {albumDoes.map((x) => (
                 <ListItem key={x} disableGutters>
@@ -47,9 +47,9 @@ export function AlbumsSection() {
             </List>
           </Grid>
         </Grid>
-        <Card variant="outlined" sx={{ borderRadius: 3, p: 2, backgroundColor: '#faf7f2' }}>
-          <Typography variant="h5" sx={{ color: '#2b2014', mb: 1, fontFamily: 'Fraunces, Georgia, serif' }}>One Library for the whole family.</Typography>
-          <Typography sx={{ color: '#5a4630', mb: 2 }}>What goes in it</Typography>
+        <Card variant="outlined" sx={{ borderRadius: 3, p: 2, backgroundColor: '#f8fafc' }}>
+          <Typography variant="h5" sx={{ color: '#111827', mb: 1, fontFamily: 'Fraunces, Georgia, serif' }}>One Library for the whole family.</Typography>
+          <Typography sx={{ color: '#475569', mb: 2 }}>What goes in it</Typography>
           <List>
             {library.map((x) => (
               <ListItem key={x} disableGutters>
@@ -58,7 +58,7 @@ export function AlbumsSection() {
               </ListItem>
             ))}
           </List>
-          <Typography variant="body2" sx={{ color: '#5a4630' }}>Everyone you invite shares it, with 1GB of storage on the free plan and 100GB on Premium.</Typography>
+          <Typography variant="body2" sx={{ color: '#475569' }}>Everyone you invite shares it, with 1GB of storage on the free plan and 100GB on Premium.</Typography>
         </Card>
       </Container>
     </Box>

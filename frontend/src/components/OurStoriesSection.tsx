@@ -10,13 +10,13 @@ const stories = [
 
 export function OurStoriesSection() {
   return (
-    <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#faf7f2' }}>
+    <Box sx={{ py: { xs: 6, md: 10 }, backgroundColor: '#f8fafc' }}>
       <Container maxWidth="lg">
-        <Chip label="Our Stories · Public" sx={{ mb: 2, backgroundColor: '#e8ddc8', color: '#5a4630' }} />
-        <Typography variant="h3" sx={{ color: '#2b2014', mb: 2, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
+        <Chip label="Our Stories · Public" sx={{ mb: 2, backgroundColor: '#f1f5f9', color: '#475569' }} />
+        <Typography variant="h3" sx={{ color: '#111827', mb: 2, fontSize: { xs: '1.9rem', md: '2.6rem' } }}>
           Real stories from real families.
         </Typography>
-        <Typography sx={{ color: '#5a4630', mb: 4, maxWidth: 760, lineHeight: 1.7 }}>
+        <Typography sx={{ color: '#475569', mb: 4, maxWidth: 760, lineHeight: 1.7 }}>
           Our Stories is the public side of StoryBook. Anyone can read it free, without an account, and you choose which of your stories go on it.
         </Typography>
         <Grid container spacing={3}>
@@ -25,10 +25,10 @@ export function OurStoriesSection() {
               <Card elevation={2} sx={{ height: '100%', borderRadius: 3, overflow: 'hidden' }}>
                 <CardMedia component="img" height={i === 0 ? 260 : 180} image={s.img} alt={s.title} />
                 <CardContent>
-                  <Chip label={s.tag} size="small" sx={{ mb: 1, backgroundColor: '#e8ddc8', color: '#5a4630' }} />
-                  <Typography variant="h6" sx={{ color: '#2b2014', fontWeight: 600 }}>{s.title}</Typography>
+                  <Chip label={s.tag} size="small" sx={{ mb: 1, backgroundColor: '#f1f5f9', color: '#475569' }} />
+                  <Typography variant="h6" sx={{ color: '#111827', fontWeight: 600 }}>{s.title}</Typography>
                   <Typography variant="body2" color="text.secondary">{s.author}</Typography>
-                  {i === 0 && <Button size="small" sx={{ mt: 1, color: '#5a4630', textTransform: 'none' }}>Read story →</Button>}
+                  {i === 0 && <Button size="small" sx={{ mt: 1, color: '#475569', textTransform: 'none' }}>Read story →</Button>}
                 </CardContent>
               </Card>
             </Grid>
@@ -36,12 +36,12 @@ export function OurStoriesSection() {
         </Grid>
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mt: 3 }}>
           {['Family', 'Food & Recipes', 'Childhood', 'Love', 'Life Lessons', 'Traditions', 'Travel'].map((t) => (
-            <Chip key={t} label={t} variant="outlined" sx={{ borderColor: '#c9b99a', color: '#5a4630' }} />
+            <Chip key={t} label={t} variant="outlined" sx={{ borderColor: '#cbd5e1', color: '#475569' }} />
           ))}
         </Box>
         <Box sx={{ mt: 3, display: 'flex', gap: 2 }}>
-          <Button variant="contained" href="/signup" sx={{ backgroundColor: '#5a4630', textTransform: 'none' }}>Share Your Story</Button>
-          <Button variant="outlined" href="/stories" sx={{ color: '#5a4630', borderColor: '#5a4630', textTransform: 'none' }}>Read Our Stories</Button>
+          <Button variant="contained" href="/signup" sx={{ backgroundColor: '#475569', textTransform: 'none' }}>Share Your Story</Button>
+          <Button variant="outlined" href="/stories" sx={{ color: '#475569', borderColor: '#475569', textTransform: 'none' }}>Read Our Stories</Button>
         </Box>
       </Container>
     </Box>
