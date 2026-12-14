@@ -32,15 +32,6 @@ export function InvitePage() {
     }
   };
 
-  const suggestPassword = () => {
-    const words = ['Maple', 'Willow', 'Sunny', 'River', 'Clover', 'Amber', 'Cedar', 'Harbor', 'Meadow', 'Silver'];
-    const word = words[Math.floor(Math.random() * words.length)];
-    const symbols = '!@#$%&*';
-    const symbol = symbols[Math.floor(Math.random() * symbols.length)];
-    const digits = Math.floor(1000 + Math.random() * 9000);
-    setPassword(`${word}${symbol}${digits}`);
-  };
-
   const addMember = async (event: FormEvent) => {
     event.preventDefault();
     if (!email.trim() || !password) return;
@@ -158,12 +149,7 @@ export function InvitePage() {
                   />
                 </label>
                 <label className="dash-field">
-                  <span className="dash-field-label">
-                    Password
-                    <button type="button" className="invite-suggest-password" onClick={suggestPassword}>
-                      Suggest
-                    </button>
-                  </span>
+                  <span className="dash-field-label">Password</span>
                   <input
                     className="dash-input"
                     type="text"

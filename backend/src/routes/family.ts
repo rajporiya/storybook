@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import { User } from '../models/User.js';
@@ -14,7 +15,7 @@ import { env } from '../config/env.js';
 import { ALL_QUESTIONS, QUESTION_BANK, questionOfTheDay } from '../data/questions.js';
 import { ensureFamily, familyMembers, initialsOf } from './family-helpers.js';
 import { createNotification, notifyFamily } from '../services/notifications.js';
-import { sendInviteEmail } from '../services/email.js';
+import { sendInviteEmail, sendMemberCredentialsEmail } from '../services/email.js';
 
 export const familyRouter = Router();
 familyRouter.use(requireAuth);
@@ -1022,6 +1023,102 @@ familyRouter.get('/members', async (req, res) => {
     res.json({ members: await familyMembers(ctx.family) });
   } catch (error) {
     handleError(res, error, 'Could not load your family');
+  }
+});
+
+familyRouter.post('/members/add', async (req, res) => {
+  try {
+    const ctx = await context(req as AuthedRequest);
+    if (!ctx) return res.status(401).json({ error: 'Please log in to continue' });
+
+    const myMembership = ctx.family.members.find((member) => String(member.user) === String(ctx.user._id));
+    const isHead = String(ctx.family.owner) === String(ctx.user._id) || myMembership?.role === 'Owner';
+    if (!isHead && myMembership?.role !== 'Admin') {
+      return res.status(403).json({ error: 'Only the family head or an admin can add members' });
+    }
+
+    const data = z
+      .object({
+        name: z.string().trim().min(2, 'Enter their name').max(80, 'That name is too long'),
+        email: z.string().trim().toLowerCase().email('Enter a valid email'),
+        password: z.string().min(8, 'Give them a password with at least 8 characters').max(100),
+      })
+      .parse(req.body);
+
+    const existing = await User.findOne({ email: data.email });
+    if (existing) {
+      const already = ctx.family.members.some((member) => String(member.user) === String(existing._id));
+      if (already) return res.status(409).json({ error: `${existing.name} is already in ${ctx.family.name}` });
+      return res.status(409).json({
+        error: 'That email already has a StoryBook account. Send them the invite link above so they can join with their own login.',
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(data.password, 10);
+    let member;
+    try {
+      member = await User.create({
+        name: data.name,
+        email: data.email,
+        passwordHash,
+        onboardingCompleted: true,
+        familyId: ctx.family._id,
+      });
+    } catch (error: any) {
+      if (error?.code === 11000) {
+        return res.status(409).json({
+          error: 'That email already has a StoryBook account. Send them the invite link above so they can join with their own login.',
+        });
+      }
+      throw error;
+    }
+
+    ctx.family.members.push({ user: member._id, role: 'Member', joinedAt: new Date() } as any);
+    await ctx.family.save();
+
+    await createNotification({
+      family: ctx.family._id,
+      recipient: member._id,
+      actor: ctx.user._id,
+      actorName: ctx.user.name,
+      type: 'member',
+      title: `Welcome to ${ctx.family.name}`,
+      body: `${ctx.user.name} added you to the family library.`,
+      link: '/dashboard/our-family',
+      dedupeKey: `welcome:${String(member._id)}:${String(ctx.family._id)}`,
+    });
+
+    const origin = req.headers.origin ?? env.appUrl;
+    const loginUrl = `${origin}/login`;
+    const emailSent = await sendMemberCredentialsEmail(data.email, {
+      name: member.name,
+      email: data.email,
+      password: data.password,
+      familyName: ctx.family.name,
+      inviterName: ctx.user.name,
+      loginUrl,
+    });
+
+    res.status(201).json({
+      created: true,
+      emailSent,
+      email: data.email,
+      password: data.password,
+      loginUrl,
+      member: {
+        id: String(member._id),
+        name: member.name,
+        email: member.email,
+        role: 'Member',
+        joinedAt: member.createdAt,
+        initials: initialsOf(member.name),
+      },
+      message: emailSent
+        ? `${member.name} was added and their login details were emailed to ${data.email}`
+        : `${member.name} was added, but their login email could not be sent. Share their details directly.`,
+    });
+  } catch (error) {
+    handleError(res, error, 'Could not add that family member');
   }
 });
 

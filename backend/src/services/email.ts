@@ -5,24 +5,34 @@ let transporter: Transporter | null | undefined;
 
 function getTransporter(): Transporter | null {
   if (transporter !== undefined) return transporter;
-  if (!env.smtpHost) {
+  if (!env.smtpHost && !env.smtpService) {
     transporter = null;
     return null;
   }
-  transporter = nodemailer.createTransport({
-    host: env.smtpHost,
-    port: env.smtpPort,
-    secure: env.smtpSecure,
-    auth: env.smtpUser ? { user: env.smtpUser, pass: env.smtpPass } : undefined,
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
-  });
+  const pass = env.smtpService.toLowerCase() === 'gmail' ? env.smtpPass.replace(/\s+/g, '') : env.smtpPass;
+  const auth = env.smtpUser ? { user: env.smtpUser, pass } : undefined;
+  transporter = env.smtpService
+    ? nodemailer.createTransport({
+        service: env.smtpService,
+        auth,
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
+      })
+    : nodemailer.createTransport({
+        host: env.smtpHost,
+        port: env.smtpPort,
+        secure: env.smtpSecure,
+        auth,
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
+      });
   return transporter;
 }
 
 export function isEmailConfigured() {
-  return Boolean(env.smtpHost);
+  return Boolean(env.smtpHost || env.smtpService);
 }
 
 export function escapeHtml(value: string) {
@@ -108,6 +118,34 @@ export async function sendInviteEmail(
       body,
       actionLabel: 'Join the family',
       actionUrl: opts.inviteUrl,
+    }),
+  });
+}
+
+export async function sendMemberCredentialsEmail(
+  to: string,
+  opts: { name: string; email: string; password: string; familyName: string; inviterName: string; loginUrl: string },
+): Promise<boolean> {
+  const family = escapeHtml(opts.familyName);
+  const inviter = escapeHtml(opts.inviterName);
+  const name = escapeHtml(opts.name);
+  const body = `
+    <p style="margin:0 0 12px">Hi ${name}, ${inviter} has created a StoryBook account for you and added you to <strong>${family}</strong>.</p>
+    <p style="margin:0 0 12px">You are already part of the family library — just sign in with the details below.</p>
+    <table style="margin:0 0 12px;border-collapse:collapse;font-size:13px">
+      <tr><td style="padding:4px 12px 4px 0;color:#94a3b8">Email</td><td style="padding:4px 0;font-weight:700;color:#0f172a">${escapeHtml(opts.email)}</td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#94a3b8">Password</td><td style="padding:4px 0;font-weight:700;color:#0f172a">${escapeHtml(opts.password)}</td></tr>
+    </table>
+    <p style="margin:0;color:#94a3b8;font-size:12px">For your safety, change this password after your first sign-in.</p>`;
+  return sendEmail({
+    to,
+    subject: `${opts.inviterName} added you to ${family} on StoryBook`,
+    text: `${opts.inviterName} created a StoryBook account for you and added you to ${opts.familyName}.\n\nEmail: ${opts.email}\nPassword: ${opts.password}\n\nSign in here: ${opts.loginUrl}\n\nFor your safety, change this password after your first sign-in.`,
+    html: emailLayout({
+      title: `You're part of ${family}`,
+      body,
+      actionLabel: 'Sign in to StoryBook',
+      actionUrl: opts.loginUrl,
     }),
   });
 }

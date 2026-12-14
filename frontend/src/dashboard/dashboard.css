@@ -2749,21 +2749,6 @@
   justify-content: center;
   min-height: 42px;
 }
-.invite-suggest-password {
-  margin-left: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #4f46e5;
-  cursor: pointer;
-}
-.invite-suggest-password:hover {
-  text-decoration: underline;
-}
 .invite-added-note {
   margin-top: 12px;
 }
