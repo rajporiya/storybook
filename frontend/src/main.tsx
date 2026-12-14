@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { RouterProvider } from '@tanstack/react-router';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { router } from './router';
+import '@xyflow/react/dist/style.css';
 import './index.css';
 import './theme.css';
 

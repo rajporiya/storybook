@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { api, type Memory } from '../../dashboard/api';
 import { useDashboard } from '../../dashboard/context';
 import { MemoryCard } from '../../dashboard/MemoryCard';
+import { FamilyTreeModal } from '../../dashboard/FamilyTreeModal';
 import { Avatar, AvatarStack, SectionLabel } from '../../dashboard/components';
 import {
   ArrowRightIcon,
@@ -24,6 +25,7 @@ export function OurFamilyPage() {
   const [question, setQuestion] = useState(overview?.question ?? null);
   const [questionOffset, setQuestionOffset] = useState(0);
   const [questionBusy, setQuestionBusy] = useState(false);
+  const [treeOpen, setTreeOpen] = useState(false);
 
   useEffect(() => {
     setMemories(overview?.latest ?? []);
@@ -78,6 +80,14 @@ export function OurFamilyPage() {
 
         <div className="family-members-row">
           <AvatarStack members={overview.members} size={44} />
+          <button
+            type="button"
+            className="dash-button dash-button-ghost family-tree-button"
+            onClick={() => setTreeOpen(true)}
+          >
+            <FamilyIcon size={17} />
+            Family tree
+          </button>
           <Link to="/dashboard/invite" className="dash-button dash-button-pink family-invite-button">
             <UsersIcon size={17} />
             Invite
@@ -236,6 +246,13 @@ export function OurFamilyPage() {
           </section>
         </aside>
       </div>
+
+      <FamilyTreeModal
+        key={overview.family.id}
+        open={treeOpen}
+        onClose={() => setTreeOpen(false)}
+        overview={overview}
+      />
     </div>
   );
 }

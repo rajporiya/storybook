@@ -4564,6 +4564,215 @@
   }
 }
 
+/* ----------------------------- family tree --------------------------- */
+
+.family-tree-button {
+  border-radius: 999px;
+  min-height: 38px;
+  padding: 7px 15px;
+}
+
+.ftree-canvas {
+  position: relative;
+  height: clamp(360px, 54vh, 520px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.09), transparent 58%),
+    linear-gradient(180deg, #fbfcff 0%, #f5f7fd 100%);
+}
+
+.ftree-canvas .react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-label-background-color: #ffffff;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+.ftree-canvas .react-flow__attribution {
+  background: transparent;
+}
+.ftree-canvas .react-flow__attribution a {
+  color: #94a3b8;
+}
+
+.ftree-canvas .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 14px 30px -20px rgba(15, 23, 42, 0.6);
+}
+.ftree-canvas .react-flow__controls-button {
+  width: 27px;
+  height: 27px;
+  border-bottom-color: var(--line);
+  background: #ffffff;
+  color: #475569;
+}
+.ftree-canvas .react-flow__controls-button:hover {
+  background: var(--soft);
+}
+
+.ftree-node {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 208px;
+  padding: 13px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 18px 34px -26px rgba(15, 23, 42, 0.55);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.ftree-node:hover {
+  border-color: rgba(79, 70, 229, 0.35);
+  box-shadow: 0 22px 40px -24px rgba(79, 70, 229, 0.45);
+}
+
+.ftree-node-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ftree-node-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ftree-node-text strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ftree-node-text span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ftree-node .ftree-handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ftree-node-head {
+  width: 230px;
+  padding: 16px;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(150deg, #6366f1 0%, #4f46e5 48%, #3730a3 100%);
+  box-shadow: 0 28px 48px -24px rgba(67, 56, 202, 0.65);
+}
+.ftree-node-head:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 32px 54px -24px rgba(67, 56, 202, 0.72);
+}
+.ftree-node-head .ftree-node-text strong {
+  color: #ffffff;
+  font-size: 15px;
+}
+.ftree-node-head .ftree-node-text span {
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.ftree-head-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #e0e7ff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.ftree-relation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ftree-relation > span {
+  color: #94a3b8;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.ftree-relation select {
+  width: 100%;
+  padding: 5px 9px;
+  border: 1px solid rgba(79, 70, 229, 0.2);
+  border-radius: 8px;
+  outline: none;
+  background: #f8faff;
+  color: #4338ca;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.ftree-relation select:hover {
+  background: #eef2ff;
+}
+.ftree-relation select:focus-visible {
+  border-color: #4f46e5;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+}
+
+.ftree-hint {
+  margin-top: 12px !important;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.ftree-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ftree-footer-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .ftree-canvas {
+    height: 56vh;
+  }
+  .ftree-modal-footer {
+    justify-content: center;
+  }
+}
+
 /* -------------------------------- print ------------------------------ */
 
 @media print {
