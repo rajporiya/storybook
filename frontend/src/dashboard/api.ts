@@ -157,7 +157,7 @@ export type SearchResult = { type: string; title: string; subtitle: string; phot
 
 export type AppNotification = {
   id: string;
-  type: 'memory' | 'comment' | 'heart' | 'question' | 'capsule_open' | 'birthday';
+  type: 'memory' | 'comment' | 'heart' | 'question' | 'capsule_open' | 'birthday' | 'member';
   title: string;
   body: string;
   link: string;

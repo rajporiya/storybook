@@ -43,11 +43,14 @@ are managed from the Families and Users sections.
 The notification bell is backed by MongoDB and live-updates over Server-Sent Events.
 
 - In-app notifications are created for new memories, hearts, comments, versions, questions and answers.
+- The family head (or an admin) can add a member from **Invite**: enter the person's name, email and
+  password, and StoryBook creates their account, joins them to the family, and emails them the login details.
+  If the email already belongs to a StoryBook account, use the invite link/code instead.
 - A background scheduler (runs hourly, plus once shortly after boot) creates notifications for:
   - capsules that have reached their opening date;
   - loved ones whose birthday is today.
 - Weekly digest emails are opt-in per user from **Settings → What reaches you**.
-- Capsule and birthday emails are sent when SMTP is configured.
+- Capsule, birthday and new-member emails are sent when SMTP is configured.
 
 Configure email in `backend/.env` (see `.env.example`):
 
@@ -62,8 +65,9 @@ EMAIL_FROM=StoryBook <no-reply@example.com>
 EMAIL_DIGESTS=true
 ```
 
-If `SMTP_HOST` is empty, the app keeps working: in-app notifications still appear and the
-invite screen falls back to opening the sender's mail app. Install the new dependency with:
+If `SMTP_HOST` is empty, the app keeps working: in-app notifications still appear, the invite
+screen shows the new member's login details so the family head can share them directly, and
+the invite link/code can still be used to join. Install the new dependency with:
 
 ```
 cd backend

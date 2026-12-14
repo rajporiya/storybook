@@ -7,10 +7,11 @@ import { CheckIcon, CopyIcon, FamilyIcon, LinkIcon, UsersIcon } from '../../dash
 export function InvitePage() {
   const { overview, refresh, toast } = useDashboard();
   const [copied, setCopied] = useState(false);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [sending, setSending] = useState(false);
-  const [sentTo, setSentTo] = useState('');
-  const [emailSent, setEmailSent] = useState(false);
+  const [password, setPassword] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<{ name: string; email: string; password: string; emailSent: boolean } | null>(null);
   const [joinCode, setJoinCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState('');
@@ -18,6 +19,7 @@ export function InvitePage() {
   if (!overview) return null;
 
   const inviteLink = `${window.location.origin}/signup?family=${overview.family.inviteCode}`;
+  const canAddMembers = overview.family.role === 'Owner' || overview.family.role === 'Admin';
 
   const copy = async (text: string) => {
     try {
@@ -30,30 +32,49 @@ export function InvitePage() {
     }
   };
 
-  const send = async (event: FormEvent) => {
+  const suggestPassword = () => {
+    const words = ['Maple', 'Willow', 'Sunny', 'River', 'Clover', 'Amber', 'Cedar', 'Harbor', 'Meadow', 'Silver'];
+    const word = words[Math.floor(Math.random() * words.length)];
+    const symbols = '!@#$%&*';
+    const symbol = symbols[Math.floor(Math.random() * symbols.length)];
+    const digits = Math.floor(1000 + Math.random() * 9000);
+    setPassword(`${word}${symbol}${digits}`);
+  };
+
+  const addMember = async (event: FormEvent) => {
     event.preventDefault();
-    if (!email.trim()) return;
-    setSending(true);
+    if (!email.trim() || !password) return;
+    setAdding(true);
     try {
-      const payload = await api<{ sent: boolean; email: string; link: string; code: string; message: string }>('/family/members/invite', {
+      const payload = await api<{
+        emailSent: boolean;
+        email: string;
+        password: string;
+        member: { name: string };
+        message: string;
+      }>('/family/members/add', {
         method: 'POST',
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({
+          name: name.trim() || email.trim().split('@')[0],
+          email: email.trim(),
+          password,
+        }),
       });
-      setSentTo(payload.email);
-      setEmailSent(payload.sent);
+      setAdded({
+        name: payload.member.name,
+        email: payload.email,
+        password: payload.password,
+        emailSent: payload.emailSent,
+      });
+      setName('');
       setEmail('');
+      setPassword('');
       toast(payload.message);
-      if (!payload.sent) {
-        const subject = encodeURIComponent(`Join ${overview.family.name} on StoryBook`);
-        const body = encodeURIComponent(
-          `Come and join our family library on StoryBook.\n\nUse this link: ${payload.link}\n\nOr use the family code: ${payload.code}\n\nEverything we keep is private to the family.`,
-        );
-        window.open(`mailto:${payload.email}?subject=${subject}&body=${body}`, '_self');
-      }
+      await refresh();
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not create that invite');
+      toast(err instanceof Error ? err.message : 'Could not add that family member');
     } finally {
-      setSending(false);
+      setAdding(false);
     }
   };
 
@@ -110,37 +131,78 @@ export function InvitePage() {
             </button>
           </div>
 
-          <div className="invite-divider"><span>or send a personal email</span></div>
+          <div className="invite-divider"><span>or add them with a login</span></div>
 
-          <form className="invite-email-form" onSubmit={send}>
-            <label className="dash-field">
-              <span className="dash-field-label">Their email</span>
-              <input
-                className="dash-input"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="e.g. clara@family.com"
-                required
-              />
-            </label>
-            <button type="submit" className="dash-button dash-button-ghost" disabled={sending}>
-              {sending ? 'Preparing…' : 'Send invite'}
-            </button>
-          </form>
-          {sentTo ? (
-            <p className="invite-sent-note">
-              <CheckIcon size={15} />{' '}
-              {emailSent
-                ? `Invite email sent to ${sentTo}`
-                : `Invite ready for ${sentTo}. Your email app has opened with the message.`}
+          {canAddMembers ? (
+            <>
+              <form className="invite-add-form" onSubmit={addMember}>
+                <label className="dash-field">
+                  <span className="dash-field-label">Their name</span>
+                  <input
+                    className="dash-input"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="e.g. Clara"
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="dash-field">
+                  <span className="dash-field-label">Their email</span>
+                  <input
+                    className="dash-input"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="e.g. clara@family.com"
+                    required
+                  />
+                </label>
+                <label className="dash-field">
+                  <span className="dash-field-label">
+                    Password
+                    <button type="button" className="invite-suggest-password" onClick={suggestPassword}>
+                      Suggest
+                    </button>
+                  </span>
+                  <input
+                    className="dash-input"
+                    type="text"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="At least 8 characters"
+                    minLength={8}
+                    required
+                    autoComplete="new-password"
+                  />
+                </label>
+                <button type="submit" className="dash-button dash-button-ghost invite-add-submit" disabled={adding}>
+                  {adding ? 'Adding…' : 'Add member'}
+                </button>
+              </form>
+              <p className="dash-field-hint">
+                We create their account straight away and email them these login details. When they sign in, they are already part of {overview.family.name}.
+              </p>
+              {added ? (
+                <div className="invite-added-note">
+                  <p className="invite-sent-note">
+                    <CheckIcon size={15} />{' '}
+                    {added.emailSent
+                      ? `Login details emailed to ${added.email}`
+                      : `${added.name} is now in the family — email not sent`}
+                  </p>
+                  <p className="invite-credentials-note">
+                    Sign in at <strong>{window.location.origin}/login</strong> with <strong>{added.email}</strong> and password{' '}
+                    <strong>{added.password}</strong>.
+                    {added.emailSent ? ' The same details are in their inbox.' : ' Share these details with them directly.'}
+                  </p>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <p className="dash-field-hint">
+              Only the family head or an admin can add a member with a login. Share the invite link or code above instead.
             </p>
-          ) : null}
-          <p className="dash-field-hint">
-            {emailSent
-              ? 'The invite was sent from your family library. The family code does not expire.'
-              : 'The email opens in your own email app. The family code does not expire.'}
-          </p>
+          )}
         </section>
 
         <aside className="invite-side">

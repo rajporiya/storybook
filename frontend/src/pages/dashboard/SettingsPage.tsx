@@ -160,13 +160,13 @@ export function SettingsPage() {
           <section className="settings-card">
             <div className="settings-card-head">
               <div>
-                <span className="settings-card-kicker"><SparkleIcon size={15} /> Story Assistance</span>
-                <h2>Optional writing help</h2>
-                <p>Guiding questions and openings you can add while you write. You choose what to keep, and nothing is added unless you ask for it.</p>
+                <span className="settings-card-kicker"><SparkleIcon size={15} /> AI Story Assistant</span>
+                <h2>Help with the words</h2>
+                <p>Improve a draft, get follow-up questions, or turn the family’s answers into a keepsake chapter. Nothing changes until you choose it.</p>
               </div>
               <span className="settings-assist-orb"><SparkleIcon size={22} /></span>
             </div>
-            <Toggle checked={toggles['storybook.assist']} onChange={(value) => setToggle('storybook.assist', value)} label="Show writing suggestions while I write" />
+            <Toggle checked={toggles['storybook.assist']} onChange={(value) => setToggle('storybook.assist', value)} label="Show AI writing help in the composer" />
           </section>
 
           <section className="settings-card settings-danger">

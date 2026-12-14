@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api, relativeTime, type FamilyQuestion, type QuestionChapter } from '../../dashboard/api';
+import { streamAi } from '../../dashboard/ai';
 import { useDashboard } from '../../dashboard/context';
 import { Avatar, Field, Modal, PageHeader, Spinner } from '../../dashboard/components';
 import { ArrowRightIcon, CheckIcon, PlusIcon, QuestionIcon, SparkleIcon, TrashIcon, UsersIcon } from '../../dashboard/icons';
@@ -27,6 +28,12 @@ export function QuestionsPage() {
   const [questionOffset, setQuestionOffset] = useState(0);
   const [today, setToday] = useState(overview?.question ?? null);
   const [todayBusy, setTodayBusy] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [summaryText, setSummaryText] = useState('');
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  const [summaryError, setSummaryError] = useState('');
+  const [summaryMeta, setSummaryMeta] = useState<{ count: number; chapter: string } | null>(null);
+  const summaryController = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setLoading(true);
@@ -46,6 +53,13 @@ export function QuestionsPage() {
   useEffect(() => {
     setToday(overview?.question ?? null);
   }, [overview?.question]);
+
+  useEffect(
+    () => () => {
+      summaryController.current?.abort();
+    },
+    [],
+  );
 
   const currentChapter = chapters[activeChapter];
   const answeredCount = useMemo(() => asked.filter((question) => question.answer).length, [asked]);
@@ -144,6 +158,47 @@ export function QuestionsPage() {
     }
   };
 
+  const openSummary = async () => {
+    if (summaryBusy || summaryController.current) return;
+    setSummaryOpen(true);
+    setSummaryText('');
+    setSummaryError('');
+    setSummaryMeta(null);
+    setSummaryBusy(true);
+    const controller = new AbortController();
+    summaryController.current = controller;
+
+    try {
+      await streamAi(
+        '/chapter-summary',
+        {},
+        {
+          onStart: (data) =>
+            setSummaryMeta({
+              count: typeof data.count === 'number' ? data.count : 0,
+              chapter: typeof data.chapter === 'string' ? data.chapter : '',
+            }),
+          onDelta: (chunk) => setSummaryText((value) => value + chunk),
+        },
+        controller.signal,
+      );
+    } catch (err) {
+      if ((err as { name?: string }).name !== 'AbortError') {
+        setSummaryError(err instanceof Error ? err.message : 'Could not write that chapter');
+      }
+    } finally {
+      setSummaryBusy(false);
+      if (summaryController.current === controller) summaryController.current = null;
+    }
+  };
+
+  const closeSummary = useCallback(() => {
+    const controller = summaryController.current;
+    summaryController.current = null;
+    controller?.abort();
+    setSummaryOpen(false);
+  }, []);
+
   return (
     <div className="dash-page">
       <PageHeader
@@ -151,10 +206,21 @@ export function QuestionsPage() {
         title="Questions"
         description="Forty-six questions in ten chapters. Send one to a relative, or answer one yourself; every answer becomes a memory."
         actions={
-          <button type="button" className="dash-button dash-button-primary" onClick={() => openAsk('', 'Only You Would Know')}>
-            <PlusIcon size={17} />
-            Ask a question
-          </button>
+          <>
+            <button
+              type="button"
+              className="dash-button dash-button-ghost"
+              onClick={() => void openSummary()}
+              disabled={!answeredCount || summaryBusy}
+            >
+              <SparkleIcon size={16} />
+              {summaryBusy ? 'Reading answers…' : 'Summarize answers'}
+            </button>
+            <button type="button" className="dash-button dash-button-primary" onClick={() => openAsk('', 'Only You Would Know')}>
+              <PlusIcon size={17} />
+              Ask a question
+            </button>
+          </>
         }
       />
 
@@ -370,6 +436,37 @@ export function QuestionsPage() {
           </Field>
           {error ? <p className="dash-form-error" role="alert">{error}</p> : null}
         </form>
+      </Modal>
+      <Modal
+        open={summaryOpen}
+        onClose={closeSummary}
+        title="A chapter of your family"
+        subtitle={
+          summaryMeta
+            ? `${summaryMeta.count} ${summaryMeta.count === 1 ? 'answer' : 'answers'}${summaryMeta.chapter ? ` · ${summaryMeta.chapter}` : ''}`
+            : 'Reading the answers your family has shared…'
+        }
+        wide
+        footer={
+          <div className="dash-modal-actions">
+            <button type="button" className="dash-button dash-button-ghost" onClick={closeSummary}>
+              Close
+            </button>
+          </div>
+        }
+      >
+        <div className="dash-ai-summary" aria-live="polite">
+          {summaryText.trim()
+            ? summaryText
+                .trim()
+                .split(/\n{2,}/)
+                .map((paragraph, index) => <p key={index}>{paragraph}</p>)
+            : summaryBusy
+              ? <p className="dash-ai-summary-wait">Gathering the threads…</p>
+              : null}
+          {summaryBusy && summaryText.trim() ? <span className="dash-ai-caret" aria-hidden="true" /> : null}
+        </div>
+        {summaryError ? <p className="dash-form-error" role="alert">{summaryError}</p> : null}
       </Modal>
     </div>
   );
