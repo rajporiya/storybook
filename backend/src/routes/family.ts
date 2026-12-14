@@ -10,8 +10,11 @@ import { Capsule } from '../models/Capsule.js';
 import { LibraryPhoto } from '../models/LibraryPhoto.js';
 import { FamilyQuestion } from '../models/FamilyQuestion.js';
 import { Family } from '../models/Family.js';
+import { env } from '../config/env.js';
 import { ALL_QUESTIONS, QUESTION_BANK, questionOfTheDay } from '../data/questions.js';
 import { ensureFamily, familyMembers, initialsOf } from './family-helpers.js';
+import { createNotification, notifyFamily } from '../services/notifications.js';
+import { sendInviteEmail } from '../services/email.js';
 
 export const familyRouter = Router();
 familyRouter.use(requireAuth);
@@ -217,6 +220,15 @@ familyRouter.post('/memories', async (req, res) => {
       source: data.question ? 'question' : 'memory',
       question: data.question ?? '',
     });
+    await notifyFamily(ctx.family, {
+      excludeUserId: String(ctx.user._id),
+      actor: ctx.user._id,
+      actorName: ctx.user.name,
+      type: 'memory',
+      title: `${ctx.user.name} added a memory`,
+      body: data.title,
+      link: '/dashboard/memories',
+    });
     res.status(201).json({ memory: serializeMemory(memory, String(ctx.user._id)) });
   } catch (error) {
     handleError(res, error, 'Could not save your memory');
@@ -231,9 +243,22 @@ familyRouter.post('/memories/:id/heart', async (req, res) => {
     if (!memory) return res.status(404).json({ error: 'That memory was not found' });
 
     const index = memory.hearts.findIndex((id) => String(id) === String(ctx.user._id));
+    const adding = index < 0;
     if (index >= 0) memory.hearts.splice(index, 1);
     else memory.hearts.push(ctx.user._id);
     await memory.save();
+    if (adding && String(memory.owner) !== String(ctx.user._id)) {
+      await createNotification({
+        family: ctx.family._id,
+        recipient: memory.owner,
+        actor: ctx.user._id,
+        actorName: ctx.user.name,
+        type: 'heart',
+        title: `${ctx.user.name} loved your memory`,
+        body: memory.title,
+        link: '/dashboard/memories',
+      });
+    }
     res.json({ memory: serializeMemory(memory, String(ctx.user._id)) });
   } catch (error) {
     handleError(res, error, 'Could not update that heart');
@@ -249,6 +274,18 @@ familyRouter.post('/memories/:id/comments', async (req, res) => {
     if (!memory) return res.status(404).json({ error: 'That memory was not found' });
     memory.comments.push({ user: ctx.user._id, name: ctx.user.name, body, createdAt: new Date() });
     await memory.save();
+    if (String(memory.owner) !== String(ctx.user._id)) {
+      await createNotification({
+        family: ctx.family._id,
+        recipient: memory.owner,
+        actor: ctx.user._id,
+        actorName: ctx.user.name,
+        type: 'comment',
+        title: `${ctx.user.name} commented on your memory`,
+        body: memory.title,
+        link: '/dashboard/memories',
+      });
+    }
     res.json({ memory: serializeMemory(memory, String(ctx.user._id)) });
   } catch (error) {
     handleError(res, error, 'Could not add that comment');
@@ -283,6 +320,18 @@ familyRouter.post('/memories/:id/perspectives', async (req, res) => {
     if (!memory) return res.status(404).json({ error: 'That memory was not found' });
     memory.perspectives.push({ user: ctx.user._id, name: ctx.user.name, body, createdAt: new Date() });
     await memory.save();
+    if (String(memory.owner) !== String(ctx.user._id)) {
+      await createNotification({
+        family: ctx.family._id,
+        recipient: memory.owner,
+        actor: ctx.user._id,
+        actorName: ctx.user.name,
+        type: 'comment',
+        title: `${ctx.user.name} shared a version of your memory`,
+        body: memory.title,
+        link: '/dashboard/memories',
+      });
+    }
     res.json({ memory: serializeMemory(memory, String(ctx.user._id)) });
   } catch (error) {
     handleError(res, error, 'Could not add your version');
@@ -807,6 +856,37 @@ familyRouter.post('/questions', async (req, res) => {
       chapter: data.chapter ?? 'Only You Would Know',
       askedTo: data.askedTo ?? '',
     });
+
+    const target = data.askedTo
+      ? (await familyMembers(ctx.family)).find(
+          (member) =>
+            member.id !== String(ctx.user._id) &&
+            member.name.toLowerCase() === data.askedTo!.trim().toLowerCase(),
+        )
+      : null;
+
+    const notification = {
+      actor: ctx.user._id,
+      actorName: ctx.user.name,
+      type: 'question' as const,
+      body: data.prompt,
+      link: '/dashboard/questions',
+    };
+    if (target) {
+      await createNotification({
+        ...notification,
+        family: ctx.family._id,
+        recipient: target.id,
+        title: `${ctx.user.name} asked you a question`,
+      });
+    } else {
+      await notifyFamily(ctx.family, {
+        ...notification,
+        excludeUserId: String(ctx.user._id),
+        title: `${ctx.user.name} asked the family a question`,
+      });
+    }
+
     res.status(201).json({
       question: {
         id: String(question._id),
@@ -849,6 +929,19 @@ familyRouter.post('/questions/:id/answer', async (req, res) => {
       source: 'question',
       question: question.prompt,
     });
+
+    if (String(question.createdBy) !== String(ctx.user._id)) {
+      await createNotification({
+        family: ctx.family._id,
+        recipient: question.createdBy,
+        actor: ctx.user._id,
+        actorName: ctx.user.name,
+        type: 'question',
+        title: `${ctx.user.name} answered your question`,
+        body: question.prompt,
+        link: '/dashboard/questions',
+      });
+    }
 
     res.json({
       question: {
@@ -937,14 +1030,22 @@ familyRouter.post('/members/invite', async (req, res) => {
     const ctx = await context(req as AuthedRequest);
     if (!ctx) return res.status(401).json({ error: 'Please log in to continue' });
     const { email } = z.object({ email: z.string().email('Enter a valid email') }).parse(req.body);
-    const origin = req.headers.origin ?? 'http://localhost:5173';
+    const origin = req.headers.origin ?? env.appUrl;
     const link = `${origin}/signup?family=${ctx.family.inviteCode}`;
+    const sent = await sendInviteEmail(email, {
+      familyName: ctx.family.name,
+      inviterName: ctx.user.name,
+      inviteUrl: link,
+      code: ctx.family.inviteCode,
+    });
     res.json({
-      sent: false,
+      sent,
       email,
       link,
       code: ctx.family.inviteCode,
-      message: `Share this link with ${email} so they can join ${ctx.family.name}.`,
+      message: sent
+        ? `Invite emailed to ${email}`
+        : `Share this link with ${email} so they can join ${ctx.family.name}.`,
     });
   } catch (error) {
     handleError(res, error, 'Could not create that invite');

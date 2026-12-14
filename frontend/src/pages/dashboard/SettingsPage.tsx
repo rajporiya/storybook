@@ -9,7 +9,6 @@ const defaults = {
   'storybook.notify.newMemories': true,
   'storybook.notify.comments': true,
   'storybook.notify.questions': true,
-  'storybook.notify.digest': false,
   'storybook.assist': true,
 };
 
@@ -22,6 +21,8 @@ export function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
   const [toggles, setToggles] = useState<Record<string, boolean>>(defaults);
+  const [digestOptIn, setDigestOptIn] = useState(false);
+  const [digestBusy, setDigestBusy] = useState(false);
 
   useEffect(() => {
     if (!overview) return;
@@ -36,6 +37,20 @@ export function SettingsPage() {
       if (stored !== null) next[key] = stored === 'true';
     });
     setToggles(next);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api<{ digestOptIn: boolean }>('/notifications/preferences')
+      .then((payload) => {
+        if (active) setDigestOptIn(payload.digestOptIn);
+      })
+      .catch(() => {
+        // Preferences are optional; the toggle falls back to off.
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const saveProfile = async (event: FormEvent) => {
@@ -63,6 +78,26 @@ export function SettingsPage() {
     window.localStorage.setItem(key, String(value));
     setToggles((current) => ({ ...current, [key]: value }));
     toast(value ? 'Turned on' : 'Turned off');
+  };
+
+  const toggleDigest = async (value: boolean) => {
+    if (digestBusy) return;
+    const previous = digestOptIn;
+    setDigestOptIn(value);
+    setDigestBusy(true);
+    try {
+      const payload = await api<{ digestOptIn: boolean }>('/notifications/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify({ digestOptIn: value }),
+      });
+      setDigestOptIn(payload.digestOptIn);
+      toast(value ? 'Weekly round-up on' : 'Weekly round-up off');
+    } catch (err) {
+      setDigestOptIn(previous);
+      toast(err instanceof Error ? err.message : 'Could not update your notifications');
+    } finally {
+      setDigestBusy(false);
+    }
   };
 
   if (!overview) return null;
@@ -118,7 +153,7 @@ export function SettingsPage() {
               <Toggle checked={toggles['storybook.notify.newMemories']} onChange={(value) => setToggle('storybook.notify.newMemories', value)} label="When someone adds a memory" />
               <Toggle checked={toggles['storybook.notify.comments']} onChange={(value) => setToggle('storybook.notify.comments', value)} label="When someone hearts or comments on my memory" />
               <Toggle checked={toggles['storybook.notify.questions']} onChange={(value) => setToggle('storybook.notify.questions', value)} label="When someone answers my question" />
-              <Toggle checked={toggles['storybook.notify.digest']} onChange={(value) => setToggle('storybook.notify.digest', value)} label="A weekly round-up of what the family added" />
+              <Toggle checked={digestOptIn} onChange={(value) => void toggleDigest(value)} label="A weekly round-up of what the family added" />
             </div>
           </section>
 

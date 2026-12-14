@@ -3,6 +3,9 @@ import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-route
 import {
   api,
   clearToken,
+  getToken,
+  relativeTime,
+  type AppNotification,
   type Memory,
   type Overview,
   type SearchResult,
@@ -12,7 +15,9 @@ import { MemoryComposer } from './MemoryComposer';
 import { Avatar, Spinner } from './components';
 import {
   BellIcon,
+  CalendarIcon,
   CapsuleIcon,
+  CheckIcon,
   ChevronDownIcon,
   CopyIcon,
   FamilyIcon,
@@ -21,6 +26,7 @@ import {
   LibraryIcon,
   LogoutIcon,
   MenuIcon,
+  MessageIcon,
   PhotosIcon,
   PlusIcon,
   QuestionIcon,
@@ -48,6 +54,10 @@ export function DashboardLayout() {
   const [toastMessage, setToastMessage] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const notificationIds = useRef<Set<string>>(new Set());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -71,6 +81,73 @@ export function DashboardLayout() {
   useEffect(() => {
     void refresh();
   }, [refresh, dataVersion]);
+
+  const loadNotifications = useCallback(async () => {
+    setNotificationsLoading(true);
+    try {
+      const payload = await api<{ notifications: AppNotification[]; unread: number }>('/notifications?limit=20');
+      notificationIds.current = new Set(payload.notifications.map((item) => item.id));
+      setNotifications(payload.notifications);
+      setUnreadCount(payload.unread);
+    } catch {
+      // Notifications are non-critical; keep whatever we already have.
+    } finally {
+      setNotificationsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadNotifications();
+  }, [loadNotifications, dataVersion]);
+
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return;
+    const token = getToken();
+    if (!token) return;
+
+    const source = new EventSource(`/api/notifications/stream?token=${encodeURIComponent(token)}`);
+    const onNotification = (event: MessageEvent) => {
+      try {
+        const item = JSON.parse(event.data) as AppNotification;
+        if (notificationIds.current.has(item.id)) return;
+        notificationIds.current.add(item.id);
+        setNotifications((current) => [item, ...current].slice(0, 20));
+        if (!item.read) setUnreadCount((count) => count + 1);
+      } catch {
+        // Ignore malformed events.
+      }
+    };
+
+    source.addEventListener('notification', onNotification as EventListener);
+    return () => {
+      source.removeEventListener('notification', onNotification as EventListener);
+      source.close();
+    };
+  }, []);
+
+  const openNotification = useCallback(async (item: AppNotification) => {
+    if (!item.read) {
+      setNotifications((current) => current.map((note) => (note.id === item.id ? { ...note, read: true } : note)));
+      setUnreadCount((count) => Math.max(0, count - 1));
+      try {
+        await api(`/notifications/${item.id}/read`, { method: 'POST' });
+      } catch {
+        // Ignore; the optimistic update stays.
+      }
+    }
+    setNotificationsOpen(false);
+    await navigate({ to: item.link });
+  }, [navigate]);
+
+  const markAllRead = useCallback(async () => {
+    setNotifications((current) => current.map((note) => ({ ...note, read: true })));
+    setUnreadCount(0);
+    try {
+      await api('/notifications/read-all', { method: 'POST' });
+    } catch {
+      // Ignore; the optimistic update stays.
+    }
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -300,9 +377,20 @@ export function DashboardLayout() {
               </button>
             </div>
             <div className="dash-topbar-actions">
-              <button type="button" className="dash-icon-button dash-topbar-icon" onClick={() => setNotificationsOpen((value) => !value)} aria-label="Notifications">
+              <button
+                type="button"
+                className="dash-icon-button dash-topbar-icon"
+                onClick={() => {
+                  const next = !notificationsOpen;
+                  setNotificationsOpen(next);
+                  if (next) void loadNotifications();
+                }}
+                aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+              >
                 <BellIcon size={20} />
-                <span className="dash-notification-dot" />
+                {unreadCount > 0 ? (
+                  <span className="dash-notification-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
+                ) : null}
               </button>
               <button type="button" className="dash-button dash-button-ghost dash-invite-top" onClick={copyInvite}>
                 <UsersIcon size={17} />
@@ -323,26 +411,46 @@ export function DashboardLayout() {
                 <div className="dash-popover dash-notifications">
                   <div className="dash-popover-head">
                     <strong>Notifications</strong>
-                    <span className="dash-pill dash-pill-mint">Up to date</span>
+                    {unreadCount > 0 ? (
+                      <span className="dash-pill dash-pill-soft">{unreadCount} new</span>
+                    ) : (
+                      <span className="dash-pill dash-pill-mint">Up to date</span>
+                    )}
                   </div>
-                  <div className="dash-notification-row">
-                    <span className="dash-notification-icon"><QuestionIcon size={17} /></span>
-                    <div>
-                      <strong>A question for you</strong>
-                      <p>{overview.question.prompt}</p>
-                      <small>Today</small>
-                    </div>
-                  </div>
-                  <div className="dash-notification-row">
-                    <span className="dash-notification-icon"><UsersIcon size={17} /></span>
-                    <div>
-                      <strong>{overview.members.length === 1 ? 'Your family is ready' : `${overview.members.length} people in the family`}</strong>
-                      <p>Share the family code {overview.family.inviteCode} to bring everyone in.</p>
-                      <small>Welcome</small>
-                    </div>
+                  <div className="dash-notifications-list">
+                    {notificationsLoading && !notifications.length ? (
+                      <div className="dash-notifications-empty">Loading notifications…</div>
+                    ) : notifications.length ? (
+                      notifications.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`dash-notification-row${item.read ? '' : ' is-unread'}`}
+                          onClick={() => void openNotification(item)}
+                        >
+                          <span className={`dash-notification-icon${notificationIconClass(item.type)}`}>
+                            {notificationIcon(item.type)}
+                          </span>
+                          <div>
+                            <strong>{item.title}</strong>
+                            {item.body ? <p>{item.body}</p> : null}
+                            <small>{relativeTime(item.createdAt)}</small>
+                          </div>
+                        </button>
+                      ))
+                    ) : (
+                      <div className="dash-notifications-empty">You're all caught up. New family activity will appear here.</div>
+                    )}
                   </div>
                   <div className="dash-popover-foot">
-                    <Link to="/dashboard/invite" onClick={() => setNotificationsOpen(false)}>Invite someone</Link>
+                    {unreadCount > 0 ? (
+                      <button type="button" className="dash-popover-action" onClick={() => void markAllRead()}>
+                        <CheckIcon size={13} />
+                        Mark all as read
+                      </button>
+                    ) : (
+                      <Link to="/dashboard/invite" onClick={() => setNotificationsOpen(false)}>Invite someone</Link>
+                    )}
                   </div>
                 </div>
               </>
@@ -400,6 +508,28 @@ export function DashboardLayout() {
       </div>
     </DashboardContext.Provider>
   );
+}
+
+function notificationIcon(type: AppNotification['type']) {
+  switch (type) {
+    case 'comment':
+      return <MessageIcon size={17} />;
+    case 'heart':
+      return <HeartIcon size={17} filled />;
+    case 'question':
+      return <QuestionIcon size={17} />;
+    case 'capsule_open':
+      return <CapsuleIcon size={17} />;
+    case 'birthday':
+      return <CalendarIcon size={17} />;
+    default:
+      return <FamilyIcon size={17} />;
+  }
+}
+
+function notificationIconClass(type: AppNotification['type']) {
+  if (type === 'memory') return '';
+  return ` dash-notification-icon-${type}`;
 }
 
 function SearchPanel({

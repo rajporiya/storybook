@@ -6,6 +6,8 @@ export interface IUser extends Document {
   passwordHash: string;
   onboardingCompleted: boolean;
   familyId?: Types.ObjectId | null;
+  digestOptIn: boolean;
+  lastDigestAt?: Date | null;
   createdAt: Date;
 }
 
@@ -15,6 +17,8 @@ const UserSchema = new Schema<IUser>({
   passwordHash: { type: String, required: true },
   onboardingCompleted: { type: Boolean, default: false },
   familyId: { type: Schema.Types.ObjectId, ref: 'Family', default: null },
+  digestOptIn: { type: Boolean, default: false },
+  lastDigestAt: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now },
 });
 

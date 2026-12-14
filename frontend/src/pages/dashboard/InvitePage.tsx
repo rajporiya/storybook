@@ -10,6 +10,7 @@ export function InvitePage() {
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState('');
+  const [emailSent, setEmailSent] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState('');
@@ -34,18 +35,21 @@ export function InvitePage() {
     if (!email.trim()) return;
     setSending(true);
     try {
-      const payload = await api<{ email: string; link: string; code: string; message: string }>('/family/members/invite', {
+      const payload = await api<{ sent: boolean; email: string; link: string; code: string; message: string }>('/family/members/invite', {
         method: 'POST',
         body: JSON.stringify({ email: email.trim() }),
       });
       setSentTo(payload.email);
+      setEmailSent(payload.sent);
       setEmail('');
       toast(payload.message);
-      const subject = encodeURIComponent(`Join ${overview.family.name} on StoryBook`);
-      const body = encodeURIComponent(
-        `Come and join our family library on StoryBook.\n\nUse this link: ${payload.link}\n\nOr use the family code: ${payload.code}\n\nEverything we keep is private to the family.`,
-      );
-      window.open(`mailto:${payload.email}?subject=${subject}&body=${body}`, '_self');
+      if (!payload.sent) {
+        const subject = encodeURIComponent(`Join ${overview.family.name} on StoryBook`);
+        const body = encodeURIComponent(
+          `Come and join our family library on StoryBook.\n\nUse this link: ${payload.link}\n\nOr use the family code: ${payload.code}\n\nEverything we keep is private to the family.`,
+        );
+        window.open(`mailto:${payload.email}?subject=${subject}&body=${body}`, '_self');
+      }
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Could not create that invite');
     } finally {
@@ -125,9 +129,18 @@ export function InvitePage() {
             </button>
           </form>
           {sentTo ? (
-            <p className="invite-sent-note"><CheckIcon size={15} /> Invite ready for {sentTo}. Your email app has opened with the message.</p>
+            <p className="invite-sent-note">
+              <CheckIcon size={15} />{' '}
+              {emailSent
+                ? `Invite email sent to ${sentTo}`
+                : `Invite ready for ${sentTo}. Your email app has opened with the message.`}
+            </p>
           ) : null}
-          <p className="dash-field-hint">The email opens in your own email app. The family code does not expire.</p>
+          <p className="dash-field-hint">
+            {emailSent
+              ? 'The invite was sent from your family library. The family code does not expire.'
+              : 'The email opens in your own email app. The family code does not expire.'}
+          </p>
         </section>
 
         <aside className="invite-side">

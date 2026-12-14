@@ -155,6 +155,17 @@ export type FamilyQuestion = {
 export type QuestionChapter = { chapter: string; questions: string[] };
 export type SearchResult = { type: string; title: string; subtitle: string; photo: string; href: string };
 
+export type AppNotification = {
+  id: string;
+  type: 'memory' | 'comment' | 'heart' | 'question' | 'capsule_open' | 'birthday';
+  title: string;
+  body: string;
+  link: string;
+  read: boolean;
+  actorName: string;
+  createdAt: string;
+};
+
 export function relativeTime(value: string) {
   const date = new Date(value);
   const seconds = Math.max(1, Math.floor((Date.now() - date.getTime()) / 1000));
