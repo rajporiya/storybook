@@ -19,7 +19,6 @@ import {
   CapsuleIcon,
   CheckIcon,
   ChevronDownIcon,
-  CopyIcon,
   FamilyIcon,
   HeartIcon,
   HomeIcon,
@@ -216,17 +215,6 @@ export function DashboardLayout() {
     setDataVersion((value) => value + 1);
   };
 
-  const copyInvite = async () => {
-    if (!overview) return;
-    const link = `${window.location.origin}/signup?family=${overview.family.inviteCode}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      toast('Invite link copied');
-    } catch {
-      toast(`Family code: ${overview.family.inviteCode}`);
-    }
-  };
-
   const navGroups = useMemo(() => {
     const myFamily: NavItem[] = [
       { label: 'Our Family', to: '/dashboard/our-family', icon: HomeIcon },
@@ -340,16 +328,6 @@ export function DashboardLayout() {
             ))}
           </nav>
 
-          <div className="dash-invite-mini">
-            <span className="dash-invite-mini-icon"><UsersIcon size={18} /></span>
-            <p>Family joins with one code.</p>
-            <button type="button" className="dash-code-chip" onClick={copyInvite} title="Copy invite link">
-              {overview.family.inviteCode}
-              <CopyIcon size={13} />
-            </button>
-            <Link to="/dashboard/invite" className="dash-invite-mini-link">Invite family <span aria-hidden="true">→</span></Link>
-          </div>
-
           <div className="dash-sidebar-foot">
             <Link to="/dashboard/settings" className="dash-user-card">
               <Avatar name={overview.me.name} size={40} />
@@ -391,10 +369,6 @@ export function DashboardLayout() {
                 {unreadCount > 0 ? (
                   <span className="dash-notification-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
                 ) : null}
-              </button>
-              <button type="button" className="dash-button dash-button-ghost dash-invite-top" onClick={copyInvite}>
-                <UsersIcon size={17} />
-                Invite
               </button>
               <button type="button" className="dash-button dash-button-primary dash-add-top" onClick={() => openComposer()}>
                 <PlusIcon size={17} />

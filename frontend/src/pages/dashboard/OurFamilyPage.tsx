@@ -9,7 +9,6 @@ import {
   ArrowUpRightIcon,
   CapsuleIcon,
   CheckIcon,
-  CopyIcon,
   FamilyIcon,
   HeartIcon,
   PhotosIcon,
@@ -25,7 +24,6 @@ export function OurFamilyPage() {
   const [question, setQuestion] = useState(overview?.question ?? null);
   const [questionOffset, setQuestionOffset] = useState(0);
   const [questionBusy, setQuestionBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setMemories(overview?.latest ?? []);
@@ -61,18 +59,6 @@ export function OurFamilyPage() {
     }
   };
 
-  const copyInvite = async () => {
-    const link = `${window.location.origin}/signup?family=${overview.family.inviteCode}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      toast('Invite link copied');
-      window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      toast(`Family code: ${overview.family.inviteCode}`);
-    }
-  };
-
   return (
     <div className="dash-page our-family-page">
       <header className="family-hero">
@@ -92,15 +78,10 @@ export function OurFamilyPage() {
 
         <div className="family-members-row">
           <AvatarStack members={overview.members} size={44} />
-          <button type="button" className="dash-button dash-button-pink family-invite-button" onClick={() => void copyInvite()}>
+          <Link to="/dashboard/invite" className="dash-button dash-button-pink family-invite-button">
             <UsersIcon size={17} />
             Invite
-          </button>
-          <span className="family-join-note">Family joins with one code.</span>
-          <button type="button" className="family-code-chip" onClick={() => void copyInvite()} title="Copy the family invite link">
-            {overview.family.inviteCode}
-            {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -217,14 +198,10 @@ export function OurFamilyPage() {
 
           <section className="family-rail-card family-invite-card">
             <span className="family-rail-kicker"><UsersIcon size={15} /> Bring the family in</span>
-            <h3>One code. Everyone in.</h3>
-            <p>We’re a private library. Only the people you invite can see what your family keeps.</p>
-            <button type="button" className="family-invite-code" onClick={() => void copyInvite()}>
-              <span>{overview.family.inviteCode}</span>
-              {copied ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
-            </button>
+            <h3>Invite by email.</h3>
+            <p>We’re a private library. Add a family member with their email and password, and they can sign in straight away.</p>
             <Link to="/dashboard/invite" className="family-invite-link">
-              Invite with a link <ArrowUpRightIcon size={15} />
+              Add a family member <ArrowUpRightIcon size={15} />
             </Link>
           </section>
 

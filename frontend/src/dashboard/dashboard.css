@@ -4350,9 +4350,6 @@
   .dash-search-trigger kbd {
     display: none;
   }
-  .dash-invite-top {
-    display: none;
-  }
   .dash-add-top {
     min-height: 40px;
     padding: 8px 12px;
