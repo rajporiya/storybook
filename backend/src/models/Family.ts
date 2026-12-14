@@ -14,6 +14,7 @@ export interface IFamily extends Document {
   inviteCode: string;
   plan: 'free' | 'premium';
   members: IFamilyMember[];
+  relations: Map<string, string>;
   createdAt: Date;
 }
 
@@ -32,6 +33,7 @@ const FamilySchema = new Schema<IFamily>({
   inviteCode: { type: String, required: true, unique: true, index: true },
   plan: { type: String, enum: ['free', 'premium'], default: 'free' },
   members: { type: [FamilyMemberSchema], default: [] },
+  relations: { type: Map, of: String, default: () => new Map() },
   createdAt: { type: Date, default: Date.now },
 });
 

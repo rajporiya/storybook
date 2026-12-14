@@ -1,19 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import {
-  Background,
-  BackgroundVariant,
-  Controls,
-  Handle,
-  Position,
-  ReactFlow,
-  useEdgesState,
-  useNodesState,
-  type Edge,
-  type Node,
-  type NodeProps,
-} from '@xyflow/react';
-import type { Member, Overview } from './api';
+import { type Member, type Overview, updateFamilyRelation } from './api';
 import { Avatar, Modal } from './components';
 import { PlusIcon, UsersIcon } from './icons';
 
@@ -32,49 +19,87 @@ const RELATION_OPTIONS = [
 ] as const;
 
 const DEFAULT_RELATION = 'Family';
-const HEAD_WIDTH = 230;
-const MEMBER_WIDTH = 208;
-const COLUMN_GAP = 104;
-const ROW_GAP = 142;
 
-type PersonData = {
-  name: string;
-  role: string;
-  relation: string;
-  head: boolean;
-  memberId: string | null;
-  onRelationChange?: (memberId: string, relation: string) => void;
+const PAD = 30;
+const HEAD_W = 278;
+const MEMBER_W = 258;
+const CARD_H = 134;
+const COLUMN_GAP = 108;
+const ROW_GAP = 24;
+
+type Layout = {
+  width: number;
+  height: number;
+  headY: number;
+  members: Array<{ member: Member; x: number; y: number }>;
 };
 
-type PersonNode = Node<PersonData, 'person'>;
+function joinedLabel(value: string) {
+  if (!value) return 'Recently';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Recently';
+  return date.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+}
 
-function PersonNodeView({ data }: NodeProps<PersonNode>) {
+function buildLayout(members: Member[]): Layout {
+  const childrenHeight = members.length
+    ? members.length * CARD_H + (members.length - 1) * ROW_GAP
+    : 0;
+  const height = Math.max(CARD_H, childrenHeight);
+  const offsetY = (height - childrenHeight) / 2;
+  return {
+    width: members.length ? HEAD_W + COLUMN_GAP + MEMBER_W : HEAD_W,
+    height,
+    headY: (height - CARD_H) / 2,
+    members: members.map((member, index) => ({
+      member,
+      x: HEAD_W + COLUMN_GAP,
+      y: offsetY + index * (CARD_H + ROW_GAP),
+    })),
+  };
+}
+
+function PersonCard({
+  member,
+  head = false,
+  isMe = false,
+  relation,
+  canEdit = false,
+  busy = false,
+  onRelationChange,
+}: {
+  member: Member;
+  head?: boolean;
+  isMe?: boolean;
+  relation?: string;
+  canEdit?: boolean;
+  busy?: boolean;
+  onRelationChange?: (relation: string) => void;
+}) {
   return (
-    <div className={`ftree-node${data.head ? ' ftree-node-head' : ''}`}>
-      <Handle id="src-left" type="source" position={Position.Left} className="ftree-handle" />
-      <Handle id="src-right" type="source" position={Position.Right} className="ftree-handle" />
-      <Handle id="tgt-left" type="target" position={Position.Left} className="ftree-handle" />
-      <Handle id="tgt-right" type="target" position={Position.Right} className="ftree-handle" />
-
-      <div className="ftree-node-main">
-        <Avatar name={data.name} size={data.head ? 52 : 38} ring={data.head} />
-        <div className="ftree-node-text">
-          <strong>{data.name}</strong>
-          <span>{data.head ? 'Head of the family' : data.role}</span>
+    <div className={`ftree-card${head ? ' ftree-card-head' : ''}`}>
+      <div className="ftree-card-top">
+        <Avatar name={member.name} size={head ? 54 : 42} tone={head ? '#eef2ff' : undefined} ring={head} />
+        <div className="ftree-card-text">
+          <strong>
+            {member.name || 'Family member'}
+            {isMe ? <span className="ftree-you">You</span> : null}
+          </strong>
+          <span>{head ? 'Head of the family' : member.role}</span>
+          <small>Joined {joinedLabel(member.joinedAt)}</small>
         </div>
       </div>
 
-      {data.head ? (
+      {head ? (
         <span className="ftree-head-badge">At the centre</span>
-      ) : (
-        <label className="ftree-relation nodrag nowheel">
+      ) : canEdit ? (
+        <label className="ftree-relation">
           <span>Relationship</span>
           <select
-            value={data.relation}
-            aria-label={`Relationship to ${data.name}`}
-            onChange={(event) => {
-              if (data.memberId) data.onRelationChange?.(data.memberId, event.target.value);
-            }}
+            value={relation ?? DEFAULT_RELATION}
+            aria-label={`Relationship to ${member.name}`}
+            disabled={busy}
+            onChange={(event) => onRelationChange?.(event.target.value)}
           >
             {RELATION_OPTIONS.map((option) => (
               <option key={option} value={option}>
@@ -83,106 +108,14 @@ function PersonNodeView({ data }: NodeProps<PersonNode>) {
             ))}
           </select>
         </label>
+      ) : (
+        <div className="ftree-relation">
+          <span>Relationship</span>
+          <span className="ftree-relation-value">{relation ?? DEFAULT_RELATION}</span>
+        </div>
       )}
     </div>
   );
-}
-
-const nodeTypes = { person: PersonNodeView };
-
-function relationStorageKey(familyId: string) {
-  return `storybook.family-tree.relations.${familyId}`;
-}
-
-function loadRelations(familyId: string): Record<string, string> {
-  try {
-    const raw = window.localStorage.getItem(relationStorageKey(familyId));
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const result: Record<string, string> = {};
-    for (const [memberId, relation] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof relation === 'string') result[memberId] = relation;
-    }
-    return result;
-  } catch {
-    return {};
-  }
-}
-
-function buildTree(
-  head: Member,
-  others: Member[],
-  relations: Record<string, string>,
-  onRelationChange: (memberId: string, relation: string) => void,
-): { nodes: PersonNode[]; edges: Edge[] } {
-  const left = others.filter((_, index) => index % 2 === 0);
-  const right = others.filter((_, index) => index % 2 === 1);
-
-  const nodes: PersonNode[] = [
-    {
-      id: head.id,
-      type: 'person',
-      position: { x: -HEAD_WIDTH / 2, y: 0 },
-      data: {
-        name: head.name,
-        role: head.role,
-        relation: '',
-        head: true,
-        memberId: null,
-      },
-    },
-  ];
-
-  const edges: Edge[] = [];
-
-  const placeMembers = (members: Member[], side: 'left' | 'right') => {
-    const x =
-      side === 'left'
-        ? -(HEAD_WIDTH / 2 + COLUMN_GAP + MEMBER_WIDTH)
-        : HEAD_WIDTH / 2 + COLUMN_GAP;
-
-    members.forEach((member, index) => {
-      const y = (index - (members.length - 1) / 2) * ROW_GAP;
-      const relation = relations[member.id] ?? DEFAULT_RELATION;
-
-      nodes.push({
-        id: member.id,
-        type: 'person',
-        position: { x, y },
-        data: {
-          name: member.name,
-          role: member.role,
-          relation,
-          head: false,
-          memberId: member.id,
-          onRelationChange,
-        },
-      });
-
-      edges.push({
-        id: `${head.id}-${member.id}`,
-        source: head.id,
-        target: member.id,
-        sourceHandle: side === 'left' ? 'src-left' : 'src-right',
-        targetHandle: side === 'left' ? 'tgt-right' : 'tgt-left',
-        type: 'smoothstep',
-        animated: false,
-        label: relation,
-        labelShowBg: true,
-        labelBgPadding: [8, 5],
-        labelBgBorderRadius: 999,
-        labelBgStyle: { fill: '#ffffff', stroke: 'rgba(79, 70, 229, 0.22)', strokeWidth: 1 },
-        labelStyle: { fill: '#4338ca', fontSize: 11, fontWeight: 800 },
-        style: { stroke: 'rgba(79, 70, 229, 0.38)', strokeWidth: 1.8 },
-      });
-    });
-  };
-
-  placeMembers(left, 'left');
-  placeMembers(right, 'right');
-
-  return { nodes, edges };
 }
 
 export function FamilyTreeModal({
@@ -194,20 +127,31 @@ export function FamilyTreeModal({
   onClose: () => void;
   overview: Overview;
 }) {
-  const familyId = overview.family.id;
-  const [relations, setRelations] = useState<Record<string, string>>(() => loadRelations(familyId));
+  const [relations, setRelations] = useState<Record<string, string>>(() => ({ ...overview.relations }));
+  const [savingId, setSavingId] = useState('');
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(relationStorageKey(familyId), JSON.stringify(relations));
-    } catch {
-      // Local storage can be unavailable in private browsing; the tree still works for this session.
-    }
-  }, [familyId, relations]);
+  // Relationships belong to the family: only the head (owner) may define or change them.
+  const canEdit = overview.family.role === 'Owner';
 
-  const handleRelationChange = useCallback((memberId: string, relation: string) => {
-    setRelations((current) => ({ ...current, [memberId]: relation }));
-  }, []);
+  const changeRelation = useCallback(
+    async (memberId: string, relation: string, previous: string) => {
+      if (!canEdit) return;
+      setRelations((current) => ({ ...current, [memberId]: relation }));
+      setSavingId(memberId);
+      setError('');
+      try {
+        const data = await updateFamilyRelation(memberId, relation);
+        setRelations({ ...data.relations });
+      } catch (err) {
+        setRelations((current) => ({ ...current, [memberId]: previous }));
+        setError(err instanceof Error ? err.message : 'Could not save that relationship');
+      } finally {
+        setSavingId('');
+      }
+    },
+    [canEdit],
+  );
 
   const head = useMemo<Member>(() => {
     const owner = overview.members.find((member) => member.role === 'Owner');
@@ -229,24 +173,10 @@ export function FamilyTreeModal({
     [overview.members, head.id],
   );
 
-  const tree = useMemo(
-    () => buildTree(head, others, relations, handleRelationChange),
-    [head, others, relations, handleRelationChange],
-  );
+  const layout = useMemo(() => buildLayout(others), [others]);
 
-  const [nodes, setNodes, onNodesChange] = useNodesState<PersonNode>(tree.nodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(tree.edges);
-
-  useEffect(() => {
-    setNodes((current) => {
-      const positions = new Map(current.map((node) => [node.id, node.position] as const));
-      return tree.nodes.map((node) => {
-        const position = positions.get(node.id);
-        return position ? { ...node, position } : node;
-      });
-    });
-    setEdges(tree.edges);
-  }, [tree, setNodes, setEdges]);
+  const boardWidth = layout.width + PAD * 2;
+  const boardHeight = layout.height + PAD * 2;
 
   return (
     <Modal
@@ -254,7 +184,7 @@ export function FamilyTreeModal({
       onClose={onClose}
       wide
       title="Our family tree"
-      subtitle={`${head.name} sits at the centre, connected to everyone in ${overview.family.name}. Drag the cards around, or choose how each person is related.`}
+      subtitle={`Everyone in ${overview.family.name}, with ${head.name} at the centre.`}
       footer={
         <div className="ftree-modal-footer">
           <span className="ftree-footer-count">
@@ -272,28 +202,79 @@ export function FamilyTreeModal({
         </div>
       }
     >
-      <div className="ftree-canvas" role="application" aria-label="Family tree">
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          nodeTypes={nodeTypes}
-          fitView
-          fitViewOptions={{ padding: 0.12 }}
-          minZoom={0.3}
-          maxZoom={1.6}
-          nodesConnectable={false}
-          elementsSelectable={false}
-          edgesFocusable={false}
-        >
-          <Background variant={BackgroundVariant.Dots} gap={20} size={1.4} color="#d7ddea" />
-          <Controls showInteractive={false} />
-        </ReactFlow>
+      <div className="ftree-scroll">
+        <div className="ftree-board" style={{ width: boardWidth, height: boardHeight }}>
+          <svg
+            className="ftree-lines"
+            width={boardWidth}
+            height={boardHeight}
+            viewBox={`0 0 ${boardWidth} ${boardHeight}`}
+            aria-hidden="true"
+            focusable="false"
+          >
+            {layout.members.map(({ member, y }) => {
+              const rootX = PAD + HEAD_W;
+              const childX = PAD + HEAD_W + COLUMN_GAP;
+              const midX = PAD + HEAD_W + COLUMN_GAP / 2;
+              const rootY = PAD + layout.headY + CARD_H / 2;
+              const childY = PAD + y + CARD_H / 2;
+              return (
+                <path
+                  key={`line-${member.id}`}
+                  d={`M ${rootX} ${rootY} H ${midX} V ${childY} H ${childX}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              );
+            })}
+          </svg>
+
+          <div
+            className="ftree-position ftree-position-head"
+            style={{ left: PAD, top: PAD + layout.headY, width: HEAD_W }}
+          >
+            <PersonCard member={head} head isMe={head.id === overview.me.id} />
+          </div>
+
+          {layout.members.map(({ member, x, y }) => {
+            const relation = relations[member.id] ?? DEFAULT_RELATION;
+            return (
+              <div
+                key={member.id}
+                className="ftree-position"
+                style={{ left: PAD + x, top: PAD + y, width: MEMBER_W }}
+              >
+                <PersonCard
+                  member={member}
+                  isMe={member.id === overview.me.id}
+                  relation={relation}
+                  canEdit={canEdit}
+                  busy={savingId === member.id}
+                  onRelationChange={(next) => void changeRelation(member.id, next, relation)}
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
-      {others.length === 0 ? (
+
+      {others.length ? (
+        <p className="ftree-hint">
+          {canEdit
+            ? 'As the head of this family, you choose how each person is related.'
+            : `Only ${head.name}, the head of this family, can change these relationships.`}
+        </p>
+      ) : (
         <p className="ftree-hint">
           It’s just {head.name} so far. Invite another family member and they’ll appear here, connected.
+        </p>
+      )}
+      {error ? (
+        <p className="ftree-hint ftree-error" role="alert">
+          {error}
         </p>
       ) : null}
     </Modal>

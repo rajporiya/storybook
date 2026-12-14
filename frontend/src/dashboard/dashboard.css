@@ -3635,6 +3635,16 @@
 /* -------------------------------- modal ------------------------------ */
 
 .dash-modal-backdrop {
+  --pink: #4f46e5;
+  --blue: #1e293b;
+  --orange: #64748b;
+  --mint: #0f172a;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --soft: #f1f5f9;
+  --soft-2: #f8fafc;
+  --line: rgba(15, 23, 42, 0.09);
+  --ring: rgba(79, 70, 229, 0.22);
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -3691,6 +3701,7 @@
   color: var(--muted);
 }
 .dash-modal-body {
+  min-height: 0;
   padding: 20px 24px;
   overflow-y: auto;
 }
@@ -4734,10 +4745,26 @@
 .ftree-relation select:hover {
   background: #eef2ff;
 }
+.ftree-relation select:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
 .ftree-relation select:focus-visible {
   border-color: #4f46e5;
   outline: none;
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+}
+.ftree-relation > .ftree-relation-value {
+  padding: 4px 8px;
+  border: 1px dashed rgba(100, 116, 139, 0.35);
+  border-radius: 8px;
+  background: var(--soft-2);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.4;
+  text-transform: none;
 }
 
 .ftree-hint {
@@ -4746,6 +4773,11 @@
   font-size: 12px;
   line-height: 1.5;
   text-align: center;
+}
+.ftree-error {
+  margin-top: 8px !important;
+  color: #b91c1c;
+  font-weight: 700;
 }
 
 .ftree-modal-footer {
@@ -4771,6 +4803,151 @@
   .ftree-modal-footer {
     justify-content: center;
   }
+}
+
+/* --------------------- family tree (dependency-free) ----------------- */
+
+.ftree-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background-color: #fbfcff;
+  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.32) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.ftree-board {
+  position: relative;
+  margin: 0 auto;
+  color: #c5cede;
+}
+
+.ftree-lines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ftree-position {
+  position: absolute;
+  height: 134px;
+}
+
+.ftree-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 13px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 16px 30px -24px rgba(15, 23, 42, 0.55);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.ftree-card:hover {
+  border-color: rgba(79, 70, 229, 0.35);
+  box-shadow: 0 20px 36px -24px rgba(79, 70, 229, 0.45);
+}
+
+.ftree-card-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.ftree-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.ftree-card-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.ftree-card-text > span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ftree-card-text small {
+  color: #94a3b8;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ftree-you {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ftree-card-head {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(150deg, #6366f1 0%, #4f46e5 48%, #3730a3 100%);
+  box-shadow: 0 26px 44px -24px rgba(67, 56, 202, 0.62);
+}
+.ftree-card-head:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 30px 50px -24px rgba(67, 56, 202, 0.7);
+}
+.ftree-card-head .ftree-card-text strong {
+  color: #ffffff;
+  font-size: 15px;
+}
+.ftree-card-head .ftree-card-text > span {
+  color: rgba(255, 255, 255, 0.78);
+}
+.ftree-card-head .ftree-card-text small {
+  color: rgba(255, 255, 255, 0.62);
+}
+.ftree-card-head .ftree-you {
+  background: rgba(255, 255, 255, 0.18);
+  color: #e0e7ff;
+}
+.ftree-card-head .dash-avatar {
+  color: #4338ca;
+}
+
+.ftree-head-badge {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #e0e7ff;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.ftree-card .ftree-relation {
+  margin-top: auto;
 }
 
 /* -------------------------------- print ------------------------------ */

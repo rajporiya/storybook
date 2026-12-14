@@ -23,6 +23,20 @@ familyRouter.use(requireAuth);
 const photoField = z.string().max(12_000_000);
 const photosField = z.array(photoField).max(10).default([]);
 
+const RELATION_OPTIONS = [
+  'Partner',
+  'Parent',
+  'Child',
+  'Sibling',
+  'Grandparent',
+  'Grandchild',
+  'Aunt / Uncle',
+  'Cousin',
+  'In-law',
+  'Friend',
+  'Family',
+] as const;
+
 async function context(req: AuthedRequest) {
   if (!req.userId) return null;
   const user = await User.findById(req.userId);
@@ -114,6 +128,7 @@ familyRouter.get('/overview', async (req, res) => {
       },
       me: { id: userId, name: user.name, email: user.email, initials: initialsOf(user.name) },
       members,
+      relations: Object.fromEntries(family.relations ?? new Map<string, string>()),
       stats: {
         memories: await Memory.countDocuments({ family: family._id }),
         lovedOnes,
@@ -177,6 +192,51 @@ familyRouter.post('/join', async (req, res) => {
     res.json({ ok: true, family: { id: String(target._id), name: target.name } });
   } catch (error) {
     handleError(res, error, 'Could not join that family');
+  }
+});
+
+/* ---------------------------- relationships ----------------------------- */
+
+familyRouter.get('/relations', async (req, res) => {
+  try {
+    const ctx = await context(req as AuthedRequest);
+    if (!ctx) return res.status(401).json({ error: 'Please log in to continue' });
+    res.json({ relations: Object.fromEntries(ctx.family.relations ?? new Map<string, string>()) });
+  } catch (error) {
+    handleError(res, error, 'Could not load relationships');
+  }
+});
+
+familyRouter.put('/relations/:memberId', async (req, res) => {
+  try {
+    const ctx = await context(req as AuthedRequest);
+    if (!ctx) return res.status(401).json({ error: 'Please log in to continue' });
+    const { user, family } = ctx;
+
+    // Only the head of the family (its owner) may define or change relationships.
+    if (String(family.owner) !== String(user._id)) {
+      return res.status(403).json({ error: 'Only the head of the family can change relationships' });
+    }
+
+    const { relation } = z
+      .object({ relation: z.enum(RELATION_OPTIONS, { errorMap: () => ({ message: 'Choose a valid relationship' }) }) })
+      .parse(req.body);
+
+    const memberId = String(req.params.memberId);
+    if (memberId === String(user._id)) {
+      return res.status(400).json({ error: 'The head of the family has no relationship label' });
+    }
+    const isMember = family.members.some((member) => String(member.user) === memberId);
+    if (!isMember) return res.status(404).json({ error: 'That person is not in this family' });
+
+    const relations = new Map<string, string>(family.relations ?? []);
+    relations.set(memberId, relation);
+    family.relations = relations;
+    await family.save();
+
+    res.json({ relations: Object.fromEntries(relations) });
+  } catch (error) {
+    handleError(res, error, 'Could not update that relationship');
   }
 });
 

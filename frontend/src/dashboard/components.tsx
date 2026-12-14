@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { preparePhotos, toneFor, type Member } from './api';
 import { CameraIcon, PlusIcon, XIcon } from './icons';
 
@@ -69,7 +70,7 @@ export function Modal({
   }, [open, onClose]);
 
   if (!open) return null;
-  return (
+  return createPortal(
     <div
       className="dash-modal-backdrop"
       role="presentation"
@@ -90,7 +91,8 @@ export function Modal({
         <div className="dash-modal-body">{children}</div>
         {footer ? <div className="dash-modal-footer">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -156,9 +158,11 @@ export function PhotoPicker({
         multiple
         className="dash-file-input"
         onChange={(event: ChangeEvent<HTMLInputElement>) => {
-          const files = event.target.files;
+          // Copy the selection before clearing the input: the FileList is live, so
+          // resetting the value empties the captured list and the photos are lost.
+          const files = Array.from(event.target.files ?? []);
           event.target.value = '';
-          if (files?.length) void add(files);
+          if (files.length) void add(files);
         }}
       />
       {photos.length ? (

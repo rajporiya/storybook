@@ -84,9 +84,10 @@ export function OurFamilyPage() {
             type="button"
             className="dash-button dash-button-ghost family-tree-button"
             onClick={() => setTreeOpen(true)}
+            aria-label="Open the family tree"
           >
             <FamilyIcon size={17} />
-            Family tree
+            Family
           </button>
           <Link to="/dashboard/invite" className="dash-button dash-button-pink family-invite-button">
             <UsersIcon size={17} />

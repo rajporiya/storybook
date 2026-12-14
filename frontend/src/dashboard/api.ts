@@ -47,6 +47,13 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   return payload as T;
 }
 
+export async function updateFamilyRelation(memberId: string, relation: string) {
+  return api<{ relations: Record<string, string> }>(`/family/relations/${encodeURIComponent(memberId)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ relation }),
+  });
+}
+
 export type Member = {
   id: string;
   name: string;
@@ -101,6 +108,7 @@ export type Overview = {
   family: Family;
   me: { id: string; name: string; email: string; initials: string };
   members: Member[];
+  relations: Record<string, string>;
   stats: { memories: number; lovedOnes: number; albums: number; photos: number; capsules: number; answers: number };
   question: { prompt: string; chapter: string; answered: boolean };
   latest: Memory[];
