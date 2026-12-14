@@ -15,6 +15,7 @@ import { MemoryComposer } from './MemoryComposer';
 import { Avatar, Spinner } from './components';
 import {
   BellIcon,
+  BookIcon,
   CalendarIcon,
   CapsuleIcon,
   CheckIcon,
@@ -187,6 +188,7 @@ export function DashboardLayout() {
       capsules: 'Capsules',
       library: 'Library',
       questions: 'Questions',
+      'memory-book': 'Memory book',
       invite: 'Invite family',
       settings: 'Settings',
     };
@@ -225,6 +227,7 @@ export function DashboardLayout() {
       { label: 'Capsules', to: '/dashboard/capsules', icon: CapsuleIcon },
       { label: 'Library', to: '/dashboard/library', icon: LibraryIcon },
       { label: 'Questions', to: '/dashboard/questions', icon: QuestionIcon },
+      { label: 'Memory book', to: '/dashboard/memory-book', icon: BookIcon },
     ];
     const more: NavItem[] = [
       { label: 'Invite family', to: '/dashboard/invite', icon: UsersIcon },
@@ -496,6 +499,8 @@ function notificationIcon(type: AppNotification['type']) {
       return <CapsuleIcon size={17} />;
     case 'birthday':
       return <CalendarIcon size={17} />;
+    case 'book':
+      return <BookIcon size={17} />;
     default:
       return <FamilyIcon size={17} />;
   }

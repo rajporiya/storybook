@@ -9,6 +9,7 @@ import { familyRouter } from './routes/family.js';
 import { adminRouter } from './routes/admin.js';
 import { notificationRouter } from './routes/notifications.js';
 import { aiRouter } from './routes/ai.js';
+import { publicRouter } from './routes/public.js';
 import { startScheduler } from './services/scheduler.js';
 
 const app = express();
@@ -25,6 +26,7 @@ app.use('/api/family', familyRouter);
 app.use('/api/notifications', notificationRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/public', publicRouter);
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);

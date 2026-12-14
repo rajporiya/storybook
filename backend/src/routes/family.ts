@@ -16,9 +16,11 @@ import { ALL_QUESTIONS, QUESTION_BANK, questionOfTheDay } from '../data/question
 import { ensureFamily, familyMembers, initialsOf } from './family-helpers.js';
 import { createNotification, notifyFamily } from '../services/notifications.js';
 import { sendInviteEmail, sendMemberCredentialsEmail } from '../services/email.js';
+import { booksRouter } from './books.js';
 
 export const familyRouter = Router();
 familyRouter.use(requireAuth);
+familyRouter.use('/books', booksRouter);
 
 const photoField = z.string().max(12_000_000);
 const photosField = z.array(photoField).max(10).default([]);

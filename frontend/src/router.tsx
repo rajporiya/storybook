@@ -21,7 +21,9 @@ import { TimelinePage } from './pages/dashboard/TimelinePage';
 import { CapsulesPage } from './pages/dashboard/CapsulesPage';
 import { QuestionsPage } from './pages/dashboard/QuestionsPage';
 import { InvitePage } from './pages/dashboard/InvitePage';
+import { MemoryBookPage } from './pages/dashboard/MemoryBookPage';
 import { SettingsPage } from './pages/dashboard/SettingsPage';
+import { PublicBookPage } from './pages/PublicBookPage';
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -160,6 +162,18 @@ const inviteRoute = createRoute({
   component: () => <InvitePage />,
 });
 
+const memoryBookRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'memory-book',
+  component: () => <MemoryBookPage />,
+});
+
+const publicBookRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/share/book/$token',
+  component: () => <PublicBookPage />,
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => dashboardRoute,
   path: 'settings',
@@ -173,6 +187,7 @@ const routeTree = rootRoute.addChildren([
   memoryBooksRoute,
   loginRoute,
   firstMemoryRoute,
+  publicBookRoute,
   adminLoginRoute,
   adminRoute.addChildren([adminIndexRoute, adminResourceRoute]),
   dashboardRoute.addChildren([
@@ -185,6 +200,7 @@ const routeTree = rootRoute.addChildren([
     timelineRoute,
     capsulesRoute,
     questionsRoute,
+    memoryBookRoute,
     inviteRoute,
     settingsRoute,
   ]),

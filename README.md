@@ -124,3 +124,33 @@ setup hint, which the UI shows inline instead of failing silently.
 
 When both keys are present, OpenAI is used. Drafts and answers are only sent to the configured
 provider when someone clicks an AI action.
+
+## Memory books
+
+**Dashboard → Memory book** turns a family's memories, answered questions and loved ones into a
+printed-style keepsake with a cover, foreword, table of contents, year (or member) chapters, a Q&A
+section, a loved-ones section and page numbers. Every book can be downloaded as a PDF and read on
+a private share link.
+
+- Chapters are grouped by the year a memory was added, or by the family member who told it.
+- When an AI provider is configured, the foreword and chapter introductions are written by it;
+  otherwise warm templates are used. Books are never blocked by a missing or slow provider.
+- Rendering runs after the API responds (`202`), so the composer returns immediately. The page
+  polls until the book becomes `ready`. A failed book can be rebuilt from the bookshelf.
+- Books are snapshots: rebuild to include later memories. Share links are random 48-character
+  tokens and can be turned off (and rotated) from the bookshelf.
+
+PDFs are written to `backend/storage/books/` (git-ignored) rather than MongoDB, together with a
+JSON snapshot of the book's content; only metadata and stats live in the database, so a book can
+hold far more photo data than MongoDB's 16 MB document limit would allow. The PDF writer in
+`backend/src/services/pdf.ts` is dependency-free, like the AI service: A4 pages, Helvetica base-14
+fonts, JPEG photos and page numbers, with no `pdfkit`/`puppeteer` install.
+
+Endpoints:
+
+- `GET /api/family/books`, `POST /api/family/books`
+- `GET /api/family/books/:id`, `GET /api/family/books/:id/pdf`
+- `POST /api/family/books/:id/rebuild`, `PATCH /api/family/books/:id/share`, `DELETE /api/family/books/:id`
+- Public, unauthenticated: `GET /api/public/books/:token` and `GET /api/public/books/:token/pdf`
+
+Frontend routes: `/dashboard/memory-book` and `/share/book/:token`.

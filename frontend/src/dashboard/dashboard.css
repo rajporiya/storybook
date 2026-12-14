@@ -4085,6 +4085,10 @@
   background: #f0fdf4;
   color: #15803d;
 }
+.dash-notification-icon-book {
+  background: #eef2ff;
+  color: #4338ca;
+}
 .dash-notifications-empty {
   padding: 26px 18px;
   text-align: center;

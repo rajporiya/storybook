@@ -148,6 +148,92 @@ export type Capsule = {
 
 export type LibraryPhoto = { id: string; photo: string; caption: string; folder: string; createdAt: string };
 
+export type BookStatus = 'compiling' | 'ready' | 'failed';
+export type BookGroupBy = 'year' | 'author';
+
+export type BookMemory = {
+  title: string;
+  body: string;
+  author: string;
+  date: string;
+  timestamp: number;
+  source: string;
+  photos: string[];
+};
+
+export type BookChapter = {
+  title: string;
+  subtitle: string;
+  intro: string;
+  aiIntro: boolean;
+  memories: BookMemory[];
+};
+
+export type BookQuestion = {
+  prompt: string;
+  answer: string;
+  answeredBy: string;
+  date: string;
+};
+
+export type BookPerson = {
+  name: string;
+  relationship: string;
+  birthDate: string;
+  deathDate: string;
+  whoTheyAre: string;
+  earlyYears: string;
+  photo: string;
+};
+
+export type BookStats = {
+  memories: number;
+  chapters: number;
+  questions: number;
+  lovedOnes: number;
+  photos: number;
+};
+
+export type BookSections = {
+  title: string;
+  subtitle: string;
+  familyName: string;
+  generatedAt: string;
+  groupBy: BookGroupBy;
+  foreword: string;
+  aiForeword: boolean;
+  chapters: BookChapter[];
+  questions: BookQuestion[];
+  lovedOnes: BookPerson[];
+  members: string[];
+  stats: BookStats;
+};
+
+export type MemoryBook = {
+  id: string;
+  title: string;
+  subtitle: string;
+  status: BookStatus;
+  error: string;
+  pages: number;
+  fileSize: number;
+  shared: boolean;
+  shareToken: string;
+  stats: BookStats | null;
+  createdAt: string;
+  updatedAt: string;
+  sections?: BookSections | null;
+};
+
+export type PublicMemoryBook = {
+  title: string;
+  subtitle: string;
+  status: BookStatus;
+  pages: number;
+  createdAt: string;
+  sections: BookSections | null;
+};
+
 export type FamilyQuestion = {
   id: string;
   prompt: string;
@@ -165,7 +251,7 @@ export type SearchResult = { type: string; title: string; subtitle: string; phot
 
 export type AppNotification = {
   id: string;
-  type: 'memory' | 'comment' | 'heart' | 'question' | 'capsule_open' | 'birthday' | 'member';
+  type: 'memory' | 'comment' | 'heart' | 'question' | 'capsule_open' | 'birthday' | 'member' | 'book';
   title: string;
   body: string;
   link: string;
@@ -246,6 +332,39 @@ export async function preparePhotos(files: FileList | File[], limit = 10): Promi
     .filter((file) => file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name))
     .slice(0, limit);
   return Promise.all(accepted.map((file) => compressPhoto(file)));
+}
+
+export async function downloadBookPdf(book: { id: string; title: string }) {
+  const token = getToken();
+  const response = await fetch(`/api/family/books/${encodeURIComponent(book.id)}/pdf?download=1`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    let message = 'Could not download that book';
+    try {
+      const payload = (await response.json()) as { error?: string };
+      if (payload?.error) message = payload.error;
+    } catch {
+      // Keep the generic message if the server did not send JSON.
+    }
+    throw new ApiError(message, response.status);
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const slug = book.title
+    .replace(/[^\w\s-]+/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .toLowerCase();
+  link.href = url;
+  link.download = `${slug || 'storybook'}.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export const avatarTones = ['#4f46e5', '#1e293b', '#334155', '#6366f1', '#64748b', '#4338ca'];
