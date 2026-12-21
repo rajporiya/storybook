@@ -24,6 +24,13 @@ import { InvitePage } from './pages/dashboard/InvitePage';
 import { MemoryBookPage } from './pages/dashboard/MemoryBookPage';
 import { SettingsPage } from './pages/dashboard/SettingsPage';
 import { PublicBookPage } from './pages/PublicBookPage';
+import { AboutPage } from './pages/static/AboutPage';
+import { PricingPage } from './pages/static/PricingPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { ContactPage } from './pages/static/ContactPage';
+import { PrivacyPage } from './pages/static/PrivacyPage';
+import { TermsPage } from './pages/static/TermsPage';
+import { NotFoundPage } from './pages/static/NotFoundPage';
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -57,6 +64,48 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
   component: () => <LoginPage />,
+});
+
+const aboutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/about',
+  component: () => <AboutPage />,
+});
+
+const pricingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/pricing',
+  component: () => <PricingPage />,
+});
+
+const checkoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/checkout',
+  component: () => <CheckoutPage />,
+});
+
+const contactRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/contact',
+  component: () => <ContactPage />,
+});
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: () => <PrivacyPage />,
+});
+
+const termsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/terms',
+  component: () => <TermsPage />,
+});
+
+const notFoundRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '$',
+  component: () => <NotFoundPage />,
 });
 
 const firstMemoryRoute = createRoute({
@@ -186,6 +235,12 @@ const routeTree = rootRoute.addChildren([
   storiesRoute,
   memoryBooksRoute,
   loginRoute,
+  aboutRoute,
+  pricingRoute,
+  checkoutRoute,
+  contactRoute,
+  privacyRoute,
+  termsRoute,
   firstMemoryRoute,
   publicBookRoute,
   adminLoginRoute,
@@ -204,6 +259,7 @@ const routeTree = rootRoute.addChildren([
     inviteRoute,
     settingsRoute,
   ]),
+  notFoundRoute,
 ]);
 
 export const router = createRouter({ routeTree });

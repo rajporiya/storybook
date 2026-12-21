@@ -8,7 +8,7 @@ export function FinalCTA() {
           Share a memory that lives on.
         </Typography>
         <Typography sx={{ mb: 3, color: '#f1f5f9', lineHeight: 1.7 }}>
-          Free to start, no card needed, with unlimited albums, timelines, capsules and loved ones. Premium is £3.99 a month for the whole family, not per person.
+          Free to start, no card needed, with unlimited albums, timelines, capsules and loved ones. Premium is ₹399 a month for the whole family, not per person.
         </Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center" sx={{ mb: 3 }}>
           <Button variant="contained" href="/signup" sx={{ backgroundColor: '#f8fafc', color: '#111827', textTransform: 'none', px: 4, py: 1.5, '&:hover': { backgroundColor: '#f1f5f9' } }}>

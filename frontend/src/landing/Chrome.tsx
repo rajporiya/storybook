@@ -7,8 +7,38 @@ const nav = [
   { label: 'Our Stories', href: '/stories', dot: 'var(--c0)' },
   { label: 'How It Works', href: '/#how', dot: 'var(--c1)' },
   { label: 'Memory Books', href: '/memory-books', dot: 'var(--c2)' },
-  { label: 'Pricing', href: '/#get-started', dot: 'var(--c3)' },
+  { label: 'Pricing', href: '/pricing', dot: 'var(--c3)' },
 ];
+
+/** Maps footer link labels to real pages where one exists. */
+const footerHrefs: Record<string, string> = {
+  'How It Works': '/#how',
+  'All Features': '/#my-family',
+  'Memory Books': '/memory-books',
+  'Canvas Prints': '/#heirlooms',
+  'Acrylic Prints': '/#heirlooms',
+  Pricing: '/pricing',
+  'Why StoryBook Exists': '/about',
+  'My Family feed': '/#my-family',
+  'Family questions': '/#questions',
+  'Loved Ones': '/#timelines',
+  'Photo albums': '/#albums',
+  'Family timeline': '/#timelines',
+  'Time capsules': '/#voices',
+  'Family library': '/#albums',
+  'Voice notes': '/#voices',
+  'Invite family': '/#my-family',
+  'Writing help': '/#my-family',
+  'Our Stories': '/stories',
+  'Browse by topic': '/stories',
+  'Family stories': '/stories',
+  'Food and Recipes stories': '/stories',
+  'Childhood stories': '/stories',
+  'Love stories': '/stories',
+  'Life Lessons stories': '/stories',
+  'Traditions stories': '/stories',
+  'Travel stories': '/stories',
+};
 
 export function Header() {
   const location = useRouterState({ select: (state) => state.location });
@@ -181,10 +211,7 @@ function FooterGroup({ col }: { col: (typeof footerCols)[number] }) {
       <ul className="anc-group-list">
         {col.links.map((link) => (
           <li key={link}>
-            <a
-              className="anc-footer-link"
-              href={link === 'Our Stories' ? '/stories' : link === 'Memory Books' ? '/memory-books' : '/#top'}
-            >
+            <a className="anc-footer-link" href={footerHrefs[link] ?? '/#top'}>
               {link}
             </a>
           </li>
@@ -219,21 +246,21 @@ export function Footer() {
         <div className="anc-footer-bottom">
           <span className="anc-copy">© 2026 StoryBook. All rights reserved.</span>
           <nav className="anc-legal" aria-label="Company">
-            <a className="anc-footer-link" href="#top">
+            <a className="anc-footer-link" href="/privacy">
               Privacy Policy
             </a>
-            <a className="anc-footer-link" href="#top">
+            <a className="anc-footer-link" href="/privacy#your-rights">
               Privacy choices
             </a>
-            <a className="anc-footer-link" href="#top">
+            <a className="anc-footer-link" href="/terms">
               Terms and Conditions
             </a>
-            <a className="anc-footer-link" href="#top">
+            <a className="anc-footer-link" href="/privacy#delete-account">
               Delete your account
             </a>
-            <button type="button" className="anc-footer-link">
+            <a className="anc-footer-link" href="/privacy#cookies">
               Cookie settings
-            </button>
+            </a>
             <a className="anc-footer-link" href="/krishna/CREDITS.md" target="_blank" rel="noopener noreferrer">
               Artwork credits
             </a>

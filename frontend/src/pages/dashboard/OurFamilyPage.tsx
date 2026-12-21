@@ -36,6 +36,7 @@ export function OurFamilyPage() {
 
   const memberLabel = overview.members.length === 1 ? 'Just you so far' : `${overview.members.length} people in the family`;
   const familyRole = overview.family.role === 'Owner' ? 'Owner' : overview.family.role;
+  const canInvite = overview.family.role === 'Owner' || overview.family.role === 'Admin';
 
   const updateMemory = (updated: Memory) => {
     setMemories((current) => current.map((memory) => (memory.id === updated.id ? updated : memory)));
@@ -89,10 +90,12 @@ export function OurFamilyPage() {
             <FamilyIcon size={17} />
             Family
           </button>
-          <Link to="/dashboard/invite" className="dash-button dash-button-pink family-invite-button">
-            <UsersIcon size={17} />
-            Invite
-          </Link>
+          {canInvite ? (
+            <Link to="/dashboard/invite" className="dash-button dash-button-pink family-invite-button">
+              <UsersIcon size={17} />
+              Invite
+            </Link>
+          ) : null}
         </div>
       </header>
 
@@ -207,14 +210,16 @@ export function OurFamilyPage() {
             </div>
           </section>
 
-          <section className="family-rail-card family-invite-card">
-            <span className="family-rail-kicker"><UsersIcon size={15} /> Bring the family in</span>
-            <h3>Invite by email.</h3>
-            <p>We’re a private library. Add a family member with their email and password, and they can sign in straight away.</p>
-            <Link to="/dashboard/invite" className="family-invite-link">
-              Add a family member <ArrowUpRightIcon size={15} />
-            </Link>
-          </section>
+          {canInvite ? (
+            <section className="family-rail-card family-invite-card">
+              <span className="family-rail-kicker"><UsersIcon size={15} /> Bring the family in</span>
+              <h3>Invite by email.</h3>
+              <p>We’re a private library. Add a family member with their email and password, and they can sign in straight away.</p>
+              <Link to="/dashboard/invite" className="family-invite-link">
+                Add a family member <ArrowUpRightIcon size={15} />
+              </Link>
+            </section>
+          ) : null}
 
           <section className="family-rail-card">
             <SectionLabel>Everyone here</SectionLabel>
@@ -232,9 +237,11 @@ export function OurFamilyPage() {
             {overview.members.length === 1 ? (
               <p className="family-rail-note">It’s just you so far. The stories get better with everyone in.</p>
             ) : null}
-            <Link to="/dashboard/invite" className="dash-link-row">
-              Invite someone <ArrowRightIcon size={15} />
-            </Link>
+            {canInvite ? (
+              <Link to="/dashboard/invite" className="dash-link-row">
+                Invite someone <ArrowRightIcon size={15} />
+              </Link>
+            ) : null}
           </section>
 
           <section className="family-rail-card family-nudge-card">

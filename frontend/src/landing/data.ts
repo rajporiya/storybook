@@ -135,16 +135,16 @@ export const heirloomProducts = [
     panel: 'var(--c2)', panelFg: 'var(--ink)', kind: 'books', sizes: '24 · 36 · 48 pages',
     title: 'Memory Books', text: 'A4 landscape hardcovers you design page by page from your family’s photos and words.',
     tiers: [
-      { name: 'A Chapter', pages: '24 pages', price: '£44.99' },
-      { name: 'A Story', pages: '36 pages', price: '£54.99' },
-      { name: 'A Legacy', pages: '48 pages', price: '£64.99' },
+      { name: 'A Chapter', pages: '24 pages', price: '₹4,499' },
+      { name: 'A Story', pages: '36 pages', price: '₹5,499' },
+      { name: 'A Legacy', pages: '48 pages', price: '₹6,499' },
     ],
     points: [
       'Five page layouts, three covers and your own words on the spine',
       'Preview it spread by spread and download a free PDF',
       'Page counts include both covers',
     ],
-    price: '£44.99', cta: 'See Memory Books',
+    price: '₹4,499', cta: 'See Memory Books',
   },
   {
     panel: 'var(--c1)', panelFg: '#fff', kind: 'canvas', sizes: '16×36 · 20×32 · 24×72 in',
@@ -154,7 +154,7 @@ export const heirloomProducts = [
       '16×36, 20×32 or 24×72 inches, landscape or portrait',
       '18 layouts, with up to ten photos on the 24×72, which ships to UK addresses only',
     ],
-    price: '£99.99', cta: 'See canvas prints',
+    price: '₹9,999', cta: 'See canvas prints',
   },
   {
     panel: 'var(--c3)', panelFg: 'var(--ink)', kind: 'acrylic', sizes: '16×24 · 24×24 · 24×36 in',
@@ -164,12 +164,12 @@ export const heirloomProducts = [
       '16×24, 24×24 or 24×36 inches, portrait, landscape or square',
       'One, two or four photos: Solo, Duo or Grid',
     ],
-    price: '£99.99', cta: 'See acrylic prints',
+    price: '₹9,999', cta: 'See acrylic prints',
   },
 ];
 
 export const heirloomFacts = [
-  { dot: 'var(--c0)', strong: 'Delivery from £4.99', text: ' to 20 countries, including the UK, Ireland, the US, Canada, Australia and New Zealand. Standard takes 10 to 14 working days, and you can follow it on your Orders page.' },
+  { dot: 'var(--c0)', strong: 'Delivery from ₹499', text: ' to 20 countries, including the UK, Ireland, the US, Canada, Australia and New Zealand. Standard takes 10 to 14 working days, and you can follow it on your Orders page.' },
   { dot: 'var(--c1)', strong: 'Premium families get 10% off', text: ' every print.' },
   { dot: 'var(--c3)', strong: 'Family rewards:', text: ' save memories in the app and earn print discounts, from 10% off at 10 memories to 50% off at 175, plus a free Chapter Memory Book at 100 when two or more of you contribute.' },
 ];

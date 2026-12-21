@@ -197,9 +197,12 @@ export function SettingsPage() {
               <span>Family library</span>
               <span>{overview.family.plan === 'premium' ? '100 GB' : '1 GB'}</span>
             </div>
-            <a className="dash-button dash-button-ghost settings-plan-button" href="/#get-started">
+            <a
+              className="dash-button dash-button-ghost settings-plan-button"
+              href={overview.family.plan === 'premium' ? '/pricing' : '/checkout'}
+            >
               <FamilyIcon size={16} />
-              See plans
+              {overview.family.plan === 'premium' ? 'See plans' : 'Upgrade to Premium'}
             </a>
           </section>
 

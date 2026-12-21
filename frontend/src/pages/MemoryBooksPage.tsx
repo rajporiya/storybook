@@ -19,7 +19,7 @@ const details = [
   { question: 'What page counts can I choose?', answer: 'Choose a 24-page, 36-page or 48-page A4 landscape hardcover. Page counts include both covers.' },
   { question: 'Can I add captions and family notes?', answer: 'Yes. Add your own words alongside photos as you design the pages, so the book keeps the stories behind the pictures too.' },
   { question: 'Can I preview the finished book?', answer: 'You can review the book spread by spread before ordering and download a PDF preview to keep.' },
-  { question: 'How much does a Memory Book cost?', answer: 'Current options start at £44.99 for 24 pages, £54.99 for 36 pages and £64.99 for 48 pages, plus delivery.' },
+  { question: 'How much does a Memory Book cost?', answer: 'Current options start at ₹4,499 for 24 pages, ₹5,499 for 36 pages and ₹6,499 for 48 pages, plus delivery.' },
   { question: 'Where do you deliver?', answer: 'Delivery is available to 20 countries. Standard delivery takes around 10 to 14 working days.' },
 ];
 
@@ -139,19 +139,19 @@ export function MemoryBooksPage() {
               <span className="memory-format-pages">24 PAGES</span>
               <h3>A Chapter</h3>
               <p>A focused collection for one person, place or special season.</p>
-              <strong>£44.99</strong><small>plus delivery</small>
+              <strong>₹4,499</strong><small>plus delivery</small>
             </article>
             <article className="memory-format-card memory-format-card-featured">
               <span className="memory-format-pages">36 PAGES · POPULAR</span>
               <h3>A Story</h3>
               <p>More space for the photos, captions and moments that belong together.</p>
-              <strong>£54.99</strong><small>plus delivery</small>
+              <strong>₹5,499</strong><small>plus delivery</small>
             </article>
             <article className="memory-format-card">
               <span className="memory-format-pages">48 PAGES</span>
               <h3>A Legacy</h3>
               <p>A generous keepsake for a family history that spans the years.</p>
-              <strong>£64.99</strong><small>plus delivery</small>
+              <strong>₹6,499</strong><small>plus delivery</small>
             </article>
           </div>
           <p className="memory-format-footnote">A4 landscape hardcover · Page counts include both covers</p>

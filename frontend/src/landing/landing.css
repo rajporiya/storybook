@@ -184,7 +184,7 @@
     transform: translateY(-1px);
   }
 }
-@media (max-width: 980px) {
+@media (max-width: 1060px) {
   .anc-nav,
   .anc-login {
     display: none;
@@ -234,7 +234,7 @@
 .anc-menu-overlay[data-open="true"] .anc-menu-panel {
   transform: translateY(0);
 }
-@media (min-width: 600px) and (max-width: 980px) {
+@media (min-width: 600px) and (max-width: 1060px) {
   .anc-menu-panel {
     left: auto;
     width: min(420px, 100% - 24px);

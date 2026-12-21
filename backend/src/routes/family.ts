@@ -1188,6 +1188,11 @@ familyRouter.post('/members/invite', async (req, res) => {
   try {
     const ctx = await context(req as AuthedRequest);
     if (!ctx) return res.status(401).json({ error: 'Please log in to continue' });
+    const myMembership = ctx.family.members.find((member) => String(member.user) === String(ctx.user._id));
+    const isHead = String(ctx.family.owner) === String(ctx.user._id) || myMembership?.role === 'Owner';
+    if (!isHead && myMembership?.role !== 'Admin') {
+      return res.status(403).json({ error: 'Only the family head or an admin can invite family members' });
+    }
     const { email } = z.object({ email: z.string().email('Enter a valid email') }).parse(req.body);
     const origin = req.headers.origin ?? env.appUrl;
     const link = `${origin}/signup?family=${ctx.family.inviteCode}`;

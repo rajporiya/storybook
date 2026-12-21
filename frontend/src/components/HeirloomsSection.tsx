@@ -20,16 +20,16 @@ export function HeirloomsSection() {
                 <Typography variant="body2" sx={{ color: '#475569', mb: 2 }}>A4 landscape hardcovers you design page by page from your family’s photos and words.</Typography>
                 <List dense>
                   {[
-                    ['A Chapter', '24 pages', '£44.99'],
-                    ['A Story', '36 pages', '£54.99'],
-                    ['A Legacy', '48 pages', '£64.99'],
+                    ['A Chapter', '24 pages', '₹4,499'],
+                    ['A Story', '36 pages', '₹5,499'],
+                    ['A Legacy', '48 pages', '₹6,499'],
                   ].map(([n, p, price]) => (
                     <ListItem key={n} disableGutters>
                       <ListItemText primary={`${n} ${p}`} secondary={price} />
                     </ListItem>
                   ))}
                 </List>
-                <Typography variant="caption" sx={{ color: '#475569' }}>Five page layouts, three covers and your own words on the spine. From £44.99 plus delivery</Typography>
+                <Typography variant="caption" sx={{ color: '#475569' }}>Five page layouts, three covers and your own words on the spine. From ₹4,499 plus delivery</Typography>
                 <Button size="small" href="/memory-books" sx={{ mt: 1, color: '#475569', textTransform: 'none' }}>See Memory Books →</Button>
               </CardContent>
             </Card>
@@ -44,7 +44,7 @@ export function HeirloomsSection() {
                     <ListItem key={x} disableGutters><ListItemText primary={x} /></ListItem>
                   ))}
                 </List>
-                <Typography variant="caption" sx={{ color: '#475569' }}>From £99.99 plus delivery</Typography>
+                <Typography variant="caption" sx={{ color: '#475569' }}>From ₹9,999 plus delivery</Typography>
                 <Button size="small" href="/canvas-prints" sx={{ mt: 1, color: '#475569', textTransform: 'none' }}>See canvas prints →</Button>
               </CardContent>
             </Card>
@@ -59,7 +59,7 @@ export function HeirloomsSection() {
                     <ListItem key={x} disableGutters><ListItemText primary={x} /></ListItem>
                   ))}
                 </List>
-                <Typography variant="caption" sx={{ color: '#475569' }}>From £99.99 plus delivery</Typography>
+                <Typography variant="caption" sx={{ color: '#475569' }}>From ₹9,999 plus delivery</Typography>
                 <Button size="small" href="/acrylic-prints" sx={{ mt: 1, color: '#475569', textTransform: 'none' }}>See acrylic prints →</Button>
               </CardContent>
             </Card>
@@ -69,7 +69,7 @@ export function HeirloomsSection() {
           <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#111827', mb: 1 }}>Delivery, discounts and rewards</Typography>
           <List dense>
             {[
-              'Delivery from £4.99 to 20 countries, including the UK, Ireland, the US, Canada, Australia and New Zealand.',
+              'Delivery from ₹499 to 20 countries, including the UK, Ireland, the US, Canada, Australia and New Zealand.',
               'Premium families get 10% off every print.',
               'Family rewards: save memories in the app and earn print discounts, from 10% off at 10 memories to 50% off at 175.',
             ].map((x) => (

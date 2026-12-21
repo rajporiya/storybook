@@ -230,12 +230,14 @@ export function DashboardLayout() {
       { label: 'Memory book', to: '/dashboard/memory-book', icon: BookIcon },
     ];
     const more: NavItem[] = [
-      { label: 'Invite family', to: '/dashboard/invite', icon: UsersIcon },
+      ...(overview?.family.role === 'Owner' || overview?.family.role === 'Admin'
+        ? [{ label: 'Invite family', to: '/dashboard/invite', icon: UsersIcon }]
+        : []),
       { label: 'Our Stories', to: '/stories', icon: StoriesIcon },
       { label: 'Settings', to: '/dashboard/settings', icon: SettingsIcon },
     ];
     return { myFamily, more };
-  }, [overview?.stats.memories]);
+  }, [overview?.stats.memories, overview?.family.role]);
 
   const isActive = (to: string) => pathname === to;
 
@@ -426,7 +428,9 @@ export function DashboardLayout() {
                         Mark all as read
                       </button>
                     ) : (
-                      <Link to="/dashboard/invite" onClick={() => setNotificationsOpen(false)}>Invite someone</Link>
+                      overview?.family.role === 'Owner' || overview?.family.role === 'Admin' ? (
+                        <Link to="/dashboard/invite" onClick={() => setNotificationsOpen(false)}>Invite someone</Link>
+                      ) : null
                     )}
                   </div>
                 </div>
@@ -577,7 +581,7 @@ function SearchPanel({
             <div className="dash-search-hint">
               <p className="dash-search-hint-label">In your family</p>
               {members.map((member) => (
-                <button key={member.id} type="button" className="dash-search-person" onClick={() => void onNavigate('/dashboard/invite')}>
+                <button key={member.id} type="button" className="dash-search-person" onClick={() => void onNavigate('/dashboard/our-family')}>
                   <Avatar name={member.name} size={34} />
                   <span>{member.name}<small>{member.role}</small></span>
                 </button>

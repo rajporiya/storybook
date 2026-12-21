@@ -29,4 +29,12 @@ export const env = {
   openaiModel: process.env.OPENAI_MODEL ?? 'gpt-4.1-mini',
   geminiApiKey: process.env.GEMINI_API_KEY ?? '',
   geminiModel: process.env.GEMINI_MODEL ?? 'gemini-2.5-flash',
+  razorpayKeyId: (process.env.RAZORPAY_KEY_ID ?? '').trim(),
+  razorpayKeySecret: (process.env.RAZORPAY_KEY_SECRET ?? '').trim(),
+  razorpayCurrency: (process.env.RAZORPAY_CURRENCY ?? 'INR').trim().toUpperCase() || 'INR',
+  // Price is in the smallest currency unit: 39900 paise = ₹399.
+  premiumPricePaise: Math.max(
+    100,
+    Math.round(Number(process.env.PREMIUM_PRICE_PAISE ?? 39900)) || 39900,
+  ),
 };

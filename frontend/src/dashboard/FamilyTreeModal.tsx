@@ -133,6 +133,7 @@ export function FamilyTreeModal({
 
   // Relationships belong to the family: only the head (owner) may define or change them.
   const canEdit = overview.family.role === 'Owner';
+  const canInvite = overview.family.role === 'Owner' || overview.family.role === 'Admin';
 
   const changeRelation = useCallback(
     async (memberId: string, relation: string, previous: string) => {
@@ -191,14 +192,16 @@ export function FamilyTreeModal({
             <UsersIcon size={16} />
             {overview.members.length} {overview.members.length === 1 ? 'person' : 'people'} in this tree
           </span>
-          <Link
-            to="/dashboard/invite"
-            className="dash-button dash-button-ghost dash-button-small"
-            onClick={onClose}
-          >
-            <PlusIcon size={15} />
-            Invite someone
-          </Link>
+          {canInvite ? (
+            <Link
+              to="/dashboard/invite"
+              className="dash-button dash-button-ghost dash-button-small"
+              onClick={onClose}
+            >
+              <PlusIcon size={15} />
+              Invite someone
+            </Link>
+          ) : null}
         </div>
       }
     >

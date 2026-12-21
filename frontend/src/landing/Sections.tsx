@@ -881,7 +881,13 @@ export function FAQ() {
 /* ------------------------------------------------------------------ */
 /* Final CTA                                                          */
 /* ------------------------------------------------------------------ */
-export function FinalCTA() {
+export function FinalCTA({
+  secondaryLabel = 'See pricing',
+  secondaryHref = '/pricing',
+}: {
+  secondaryLabel?: string;
+  secondaryHref?: string;
+} = {}) {
   return (
     <section id="get-started" className="anc-cta-section">
       <div className="anc-wrap anc-cta-slab">
@@ -891,7 +897,7 @@ export function FinalCTA() {
           <h2 className="anc-cta-title">Share a memory that lives on.</h2>
           <p className="anc-cta-lead">
             Free to start, no card needed, with unlimited albums, timelines, capsules and loved ones. Premium is
-            £3.99 a month for the whole family, not per person: 100GB of shared space, videos up to 15 minutes,
+            ₹399 a month for the whole family, not per person: 100GB of shared space, videos up to 15 minutes,
             files up to 500MB each and 10% off Memory Books, canvases and acrylic prints.
           </p>
           <div className="anc-cta-buttons">
@@ -901,8 +907,8 @@ export function FinalCTA() {
                 →
               </span>
             </a>
-            <a className="anc-btn-outline anc-btn-outline-dark" href="#get-started">
-              See pricing
+            <a className="anc-btn-outline anc-btn-outline-dark" href={secondaryHref}>
+              {secondaryLabel}
             </a>
           </div>
           <div className="anc-cta-badges">
