@@ -2,10 +2,12 @@ export const TOKEN_KEY = 'storybook.token';
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -42,7 +44,14 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   }
 
   if (!response.ok) {
-    throw new ApiError(payload?.error ?? 'Something went wrong. Please try again.', response.status);
+    if (payload?.code === 'TRIAL_EXPIRED') {
+      window.dispatchEvent(new Event('storybook-trial-expired'));
+    }
+    throw new ApiError(
+      payload?.error ?? 'Something went wrong. Please try again.',
+      response.status,
+      typeof payload?.code === 'string' ? payload.code : undefined,
+    );
   }
   return payload as T;
 }
@@ -104,6 +113,13 @@ export type Family = {
   createdAt: string;
 };
 
+export type TrialStatus = {
+  isPremium: boolean;
+  expired: boolean;
+  endsAt: string;
+  daysLeft: number;
+};
+
 export type Overview = {
   family: Family;
   me: { id: string; name: string; email: string; initials: string };
@@ -112,6 +128,7 @@ export type Overview = {
   stats: { memories: number; lovedOnes: number; albums: number; photos: number; capsules: number; answers: number };
   question: { prompt: string; chapter: string; answered: boolean };
   latest: Memory[];
+  trial?: TrialStatus;
 };
 
 export type LovedOne = {
@@ -251,7 +268,7 @@ export type SearchResult = { type: string; title: string; subtitle: string; phot
 
 export type AppNotification = {
   id: string;
-  type: 'memory' | 'comment' | 'heart' | 'question' | 'capsule_open' | 'birthday' | 'member' | 'book';
+  type: 'memory' | 'comment' | 'heart' | 'question' | 'capsule_open' | 'birthday' | 'member' | 'book' | 'chat';
   title: string;
   body: string;
   link: string;

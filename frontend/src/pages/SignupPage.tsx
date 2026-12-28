@@ -363,7 +363,7 @@ export function SignupPage() {
 
                     <p className="signup-google-note">
                       By continuing with Google or Apple you agree to the{' '}
-                      <a href="/terms">Terms</a> and <a href="/privacy-policy">Privacy Policy</a>.
+                      <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
                     </p>
 
                     {providerNotice ? (
@@ -468,7 +468,7 @@ export function SignupPage() {
                           />
                           <span>
                             I agree to the <a href="/terms">Terms</a> and{' '}
-                            <a href="/privacy-policy">Privacy Policy</a>.
+                            <a href="/privacy">Privacy Policy</a>.
                           </span>
                         </label>
                       </div>

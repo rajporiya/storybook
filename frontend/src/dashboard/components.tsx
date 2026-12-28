@@ -46,6 +46,7 @@ export function Modal({
   children,
   footer,
   wide = false,
+  dismissible = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -54,11 +55,12 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  dismissible?: boolean;
 }) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (dismissible && event.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKeyDown);
     const previous = document.body.style.overflow;
@@ -67,7 +69,7 @@ export function Modal({
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previous;
     };
-  }, [open, onClose]);
+  }, [open, onClose, dismissible]);
 
   if (!open) return null;
   return createPortal(
@@ -75,7 +77,7 @@ export function Modal({
       className="dash-modal-backdrop"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (dismissible && event.target === event.currentTarget) onClose();
       }}
     >
       <div className={`dash-modal${wide ? ' dash-modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
@@ -84,9 +86,11 @@ export function Modal({
             <h2 className="dash-modal-title">{title}</h2>
             {subtitle ? <p className="dash-modal-subtitle">{subtitle}</p> : null}
           </div>
-          <button type="button" className="dash-icon-button" onClick={onClose} aria-label="Close">
-            <XIcon size={19} />
-          </button>
+          {dismissible ? (
+            <button type="button" className="dash-icon-button" onClick={onClose} aria-label="Close">
+              <XIcon size={19} />
+            </button>
+          ) : null}
         </div>
         <div className="dash-modal-body">{children}</div>
         {footer ? <div className="dash-modal-footer">{footer}</div> : null}

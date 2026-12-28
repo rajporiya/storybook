@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { type Member, type Overview, updateFamilyRelation } from './api';
-import { Avatar, Modal } from './components';
-import { PlusIcon, UsersIcon } from './icons';
+import { Modal } from './components';
+import { ChevronDownIcon, FamilyIcon, PlusIcon, SearchIcon, UsersIcon } from './icons';
 
 const RELATION_OPTIONS = [
   'Partner',
@@ -20,102 +20,89 @@ const RELATION_OPTIONS = [
 
 const DEFAULT_RELATION = 'Family';
 
-const PAD = 30;
-const HEAD_W = 278;
-const MEMBER_W = 258;
-const CARD_H = 134;
-const COLUMN_GAP = 108;
-const ROW_GAP = 24;
+const RELATION_GROUPS: Array<{ key: string; title: string; relations: string[] }> = [
+  { key: 'partner', title: 'Partner', relations: ['Partner'] },
+  { key: 'parents', title: 'Parents & Grandparents', relations: ['Parent', 'Grandparent'] },
+  { key: 'children', title: 'Children & Grandchildren', relations: ['Child', 'Grandchild'] },
+  { key: 'siblings', title: 'Siblings & Cousins', relations: ['Sibling', 'Cousin'] },
+  { key: 'extended', title: 'Extended Family', relations: ['Aunt / Uncle', 'In-law'] },
+  { key: 'friends', title: 'Friends & Family', relations: ['Friend', 'Family'] },
+];
 
-type Layout = {
+const HEAD_W = 260;
+const HEAD_H = 120;
+const GROUP_W = 372;
+const GAP_X = 108;
+const GROUP_GAP = 34;
+const GROUP_PAD_TOP = 26;
+const GROUP_PAD_BOTTOM = 16;
+const ROW_H = 46;
+const ROW_GAP = 10;
+
+type GroupRow = {
+  member: Member;
+  relation: string;
+  rowY: number;
+};
+
+type GroupLayout = {
+  key: string;
+  title: string;
+  y: number;
+  height: number;
+  rows: GroupRow[];
+};
+
+type BoardLayout = {
   width: number;
   height: number;
   headY: number;
-  members: Array<{ member: Member; x: number; y: number }>;
+  groups: GroupLayout[];
 };
 
-function joinedLabel(value: string) {
-  if (!value) return 'Recently';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Recently';
-  return date.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+function groupKeyForRelation(relation: string): string {
+  const match = RELATION_GROUPS.find((group) => group.relations.includes(relation));
+  return match?.key ?? 'friends';
 }
 
-function buildLayout(members: Member[]): Layout {
-  const childrenHeight = members.length
-    ? members.length * CARD_H + (members.length - 1) * ROW_GAP
-    : 0;
-  const height = Math.max(CARD_H, childrenHeight);
-  const offsetY = (height - childrenHeight) / 2;
+function buildBoardLayout(
+  members: Member[],
+  relations: Record<string, string>,
+): BoardLayout {
+  const buckets = new Map<string, GroupRow[]>();
+
+  for (const member of members) {
+    const relation = relations[member.id] ?? DEFAULT_RELATION;
+    const key = groupKeyForRelation(relation);
+    const rows = buckets.get(key) ?? [];
+    rows.push({ member, relation, rowY: 0 });
+    buckets.set(key, rows);
+  }
+
+  const groups: GroupLayout[] = [];
+  let cursorY = 0;
+
+  for (const config of RELATION_GROUPS) {
+    const rows = buckets.get(config.key);
+    if (!rows?.length) continue;
+    const height =
+      GROUP_PAD_TOP + rows.length * ROW_H + Math.max(0, rows.length - 1) * ROW_GAP + GROUP_PAD_BOTTOM;
+    const laidOutRows = rows.map((row, index) => ({
+      ...row,
+      rowY: cursorY + GROUP_PAD_TOP + index * (ROW_H + ROW_GAP) + ROW_H / 2,
+    }));
+    groups.push({ key: config.key, title: config.title, y: cursorY, height, rows: laidOutRows });
+    cursorY += height + GROUP_GAP;
+  }
+
+  const contentHeight = groups.length ? cursorY - GROUP_GAP : 0;
+  const height = Math.max(HEAD_H, contentHeight);
   return {
-    width: members.length ? HEAD_W + COLUMN_GAP + MEMBER_W : HEAD_W,
+    width: HEAD_W + GAP_X + GROUP_W,
     height,
-    headY: (height - CARD_H) / 2,
-    members: members.map((member, index) => ({
-      member,
-      x: HEAD_W + COLUMN_GAP,
-      y: offsetY + index * (CARD_H + ROW_GAP),
-    })),
+    headY: (height - HEAD_H) / 2,
+    groups,
   };
-}
-
-function PersonCard({
-  member,
-  head = false,
-  isMe = false,
-  relation,
-  canEdit = false,
-  busy = false,
-  onRelationChange,
-}: {
-  member: Member;
-  head?: boolean;
-  isMe?: boolean;
-  relation?: string;
-  canEdit?: boolean;
-  busy?: boolean;
-  onRelationChange?: (relation: string) => void;
-}) {
-  return (
-    <div className={`ftree-card${head ? ' ftree-card-head' : ''}`}>
-      <div className="ftree-card-top">
-        <Avatar name={member.name} size={head ? 54 : 42} tone={head ? '#eef2ff' : undefined} ring={head} />
-        <div className="ftree-card-text">
-          <strong>
-            {member.name || 'Family member'}
-            {isMe ? <span className="ftree-you">You</span> : null}
-          </strong>
-          <span>{head ? 'Head of the family' : member.role}</span>
-          <small>Joined {joinedLabel(member.joinedAt)}</small>
-        </div>
-      </div>
-
-      {head ? (
-        <span className="ftree-head-badge">At the centre</span>
-      ) : canEdit ? (
-        <label className="ftree-relation">
-          <span>Relationship</span>
-          <select
-            value={relation ?? DEFAULT_RELATION}
-            aria-label={`Relationship to ${member.name}`}
-            disabled={busy}
-            onChange={(event) => onRelationChange?.(event.target.value)}
-          >
-            {RELATION_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <div className="ftree-relation">
-          <span>Relationship</span>
-          <span className="ftree-relation-value">{relation ?? DEFAULT_RELATION}</span>
-        </div>
-      )}
-    </div>
-  );
 }
 
 export function FamilyTreeModal({
@@ -130,6 +117,9 @@ export function FamilyTreeModal({
   const [relations, setRelations] = useState<Record<string, string>>(() => ({ ...overview.relations }));
   const [savingId, setSavingId] = useState('');
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [scale, setScale] = useState(1);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   // Relationships belong to the family: only the head (owner) may define or change them.
   const canEdit = overview.family.role === 'Owner';
@@ -174,107 +164,291 @@ export function FamilyTreeModal({
     [overview.members, head.id],
   );
 
-  const layout = useMemo(() => buildLayout(others), [others]);
+  const search = query.trim().toLowerCase();
+  const filteredOthers = useMemo(() => {
+    if (!search) return others;
+    return others.filter((member) => {
+      const relation = relations[member.id] ?? DEFAULT_RELATION;
+      return (
+        member.name.toLowerCase().includes(search) ||
+        relation.toLowerCase().includes(search) ||
+        member.role.toLowerCase().includes(search)
+      );
+    });
+  }, [others, relations, search]);
 
-  const boardWidth = layout.width + PAD * 2;
-  const boardHeight = layout.height + PAD * 2;
+  const layout = useMemo(
+    () => buildBoardLayout(filteredOthers, relations),
+    [filteredOthers, relations],
+  );
+
+  const fitToStage = useCallback(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const padLeft = Number.parseFloat(window.getComputedStyle(stage).paddingLeft) || 0;
+    const available = Math.max(200, stage.clientWidth - padLeft - 44);
+    const next = Math.min(1, Math.max(0.38, available / layout.width));
+    setScale(Number(next.toFixed(2)));
+  }, [layout.width]);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(fitToStage, 60);
+    return () => window.clearTimeout(timer);
+  }, [open, fitToStage]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onResize = () => fitToStage();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [open, fitToStage]);
+
+  useEffect(() => {
+    if (!open) setQuery('');
+  }, [open]);
+
+  const hasResults = layout.groups.length > 0;
+  const rootY = layout.headY + HEAD_H / 2;
+  const hubX = HEAD_W + 42;
+  const groupX = HEAD_W + GAP_X;
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       wide
-      title="Our family tree"
+      title={`Our family tree (${overview.members.length})`}
       subtitle={`Everyone in ${overview.family.name}, with ${head.name} at the centre.`}
-      footer={
-        <div className="ftree-modal-footer">
-          <span className="ftree-footer-count">
-            <UsersIcon size={16} />
-            {overview.members.length} {overview.members.length === 1 ? 'person' : 'people'} in this tree
-          </span>
-          {canInvite ? (
-            <Link
-              to="/dashboard/invite"
-              className="dash-button dash-button-ghost dash-button-small"
-              onClick={onClose}
-            >
-              <PlusIcon size={15} />
-              Invite someone
-            </Link>
-          ) : null}
-        </div>
-      }
     >
-      <div className="ftree-scroll">
-        <div className="ftree-board" style={{ width: boardWidth, height: boardHeight }}>
-          <svg
-            className="ftree-lines"
-            width={boardWidth}
-            height={boardHeight}
-            viewBox={`0 0 ${boardWidth} ${boardHeight}`}
-            aria-hidden="true"
-            focusable="false"
+      <div className="ftree-toolbar">
+        <label className="ftree-search">
+          <SearchIcon size={17} />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search family member or relation..."
+            aria-label="Search family members"
+          />
+        </label>
+        {canInvite ? (
+          <Link
+            to="/dashboard/invite"
+            className="dash-button dash-button-pink ftree-add-btn"
+            onClick={onClose}
           >
-            {layout.members.map(({ member, y }) => {
-              const rootX = PAD + HEAD_W;
-              const childX = PAD + HEAD_W + COLUMN_GAP;
-              const midX = PAD + HEAD_W + COLUMN_GAP / 2;
-              const rootY = PAD + layout.headY + CARD_H / 2;
-              const childY = PAD + y + CARD_H / 2;
-              return (
-                <path
-                  key={`line-${member.id}`}
-                  d={`M ${rootX} ${rootY} H ${midX} V ${childY} H ${childX}`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              );
-            })}
-          </svg>
+            <PlusIcon size={15} />
+            Add Member
+          </Link>
+        ) : null}
+      </div>
 
-          <div
-            className="ftree-position ftree-position-head"
-            style={{ left: PAD, top: PAD + layout.headY, width: HEAD_W }}
-          >
-            <PersonCard member={head} head isMe={head.id === overview.me.id} />
-          </div>
-
-          {layout.members.map(({ member, x, y }) => {
-            const relation = relations[member.id] ?? DEFAULT_RELATION;
-            return (
+      <div className="ftree-stage-wrap">
+        <div className="ftree-stage" ref={stageRef}>
+          {hasResults ? (
+            <div
+              className="ftree-zoom-wrap"
+              style={{ width: layout.width * scale, height: layout.height * scale }}
+            >
               <div
-                key={member.id}
-                className="ftree-position"
-                style={{ left: PAD + x, top: PAD + y, width: MEMBER_W }}
+                className="ftree-board-v2"
+                style={{
+                  width: layout.width,
+                  height: layout.height,
+                  transform: `scale(${scale})`,
+                }}
               >
-                <PersonCard
-                  member={member}
-                  isMe={member.id === overview.me.id}
-                  relation={relation}
-                  canEdit={canEdit}
-                  busy={savingId === member.id}
-                  onRelationChange={(next) => void changeRelation(member.id, next, relation)}
-                />
+                <svg
+                  className="ftree-tree-lines"
+                  width={layout.width}
+                  height={layout.height}
+                  viewBox={`0 0 ${layout.width} ${layout.height}`}
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d={`M ${HEAD_W} ${rootY} H ${hubX}`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeDasharray="3 6"
+                    strokeLinecap="round"
+                  />
+                  {layout.groups.map((group) =>
+                    group.rows.map((row) => {
+                      const curve = `M ${hubX} ${rootY} C ${hubX + 64} ${rootY}, ${groupX - 56} ${row.rowY}, ${groupX} ${row.rowY}`;
+                      return (
+                        <path
+                          key={`line-${row.member.id}`}
+                          d={curve}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeDasharray="3 6"
+                          strokeLinecap="round"
+                        />
+                      );
+                    }),
+                  )}
+                  <circle cx={hubX} cy={rootY} r="4.5" fill="#ffffff" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+
+                <div
+                  className="ftree-head-card"
+                  style={{ left: 0, top: layout.headY, width: HEAD_W, height: HEAD_H }}
+                >
+                  <span className="ftree-head-badge2" aria-hidden="true">
+                    <FamilyIcon size={18} />
+                  </span>
+                  <strong className="ftree-head-name">
+                    {head.name}
+                    {head.id === overview.me.id ? <span className="ftree-member-you">You</span> : null}
+                  </strong>
+                  <span className="ftree-head-kicker">Family Head</span>
+                  <span className="ftree-head-sub">
+                    {overview.family.name} · {overview.members.length}{' '}
+                    {overview.members.length === 1 ? 'member' : 'members'}
+                  </span>
+                </div>
+
+                {layout.groups.map((group) => (
+                  <section
+                    className="ftree-cluster"
+                    key={group.key}
+                    style={{ left: groupX, top: group.y, width: GROUP_W, height: group.height }}
+                    aria-label={group.title}
+                  >
+                    <span className="ftree-cluster-tab">
+                      {group.title}
+                      <span className="ftree-cluster-count">{group.rows.length}</span>
+                    </span>
+                    <div className="ftree-cluster-rows">
+                      {group.rows.map(({ member, relation }) => {
+                        const busy = savingId === member.id;
+                        return (
+                          <div
+                            className={`ftree-member-row${busy ? ' is-saving' : ''}`}
+                            key={member.id}
+                          >
+                            {canEdit ? (
+                              <span className="ftree-relation-chip ftree-relation-select-wrap">
+                                <select
+                                  className="ftree-relation-select"
+                                  value={relation}
+                                  aria-label={`Relationship to ${member.name}`}
+                                  disabled={busy}
+                                  onChange={(event) =>
+                                    void changeRelation(member.id, event.target.value, relation)
+                                  }
+                                >
+                                  {RELATION_OPTIONS.map((option) => (
+                                    <option key={option} value={option}>
+                                      {option}
+                                    </option>
+                                  ))}
+                                </select>
+                                <ChevronDownIcon size={13} />
+                              </span>
+                            ) : (
+                              <span className="ftree-relation-chip">{relation}</span>
+                            )}
+                            <span className="ftree-member-name" title={member.name}>
+                              {member.name || 'Family member'}
+                            </span>
+                            {member.id === overview.me.id ? (
+                              <span className="ftree-member-you">You</span>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
               </div>
-            );
-          })}
+            </div>
+          ) : (
+            <div className="ftree-empty">
+              <span className="ftree-empty-icon">
+                <SearchIcon size={20} />
+              </span>
+              <strong>No matching family members</strong>
+              <p>
+                {search
+                  ? `Nobody matches “${query.trim()}”. Try another name or relation.`
+                  : `It’s just ${head.name} so far. Invite another family member to grow the tree.`}
+              </p>
+              {canInvite ? (
+                <Link
+                  to="/dashboard/invite"
+                  className="dash-button dash-button-pink dash-button-small"
+                  onClick={onClose}
+                >
+                  <PlusIcon size={15} />
+                  Invite someone
+                </Link>
+              ) : null}
+            </div>
+          )}
         </div>
+
+        {hasResults ? (
+          <div className="ftree-zoom-controls" role="group" aria-label="Tree zoom controls">
+            <button
+              type="button"
+              className="ftree-zoom-btn"
+              onClick={() => setScale((value) => Math.min(1.4, Number((value + 0.1).toFixed(2))))}
+              disabled={scale >= 1.4}
+              aria-label="Zoom in"
+              title="Zoom in"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="ftree-zoom-btn"
+              onClick={() => setScale((value) => Math.max(0.38, Number((value - 0.1).toFixed(2))))}
+              disabled={scale <= 0.38}
+              aria-label="Zoom out"
+              title="Zoom out"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="ftree-zoom-btn"
+              onClick={fitToStage}
+              aria-label="Fit tree to view"
+              title="Fit tree to view"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />
+              </svg>
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {others.length ? (
         <p className="ftree-hint">
-          {canEdit
-            ? 'As the head of this family, you choose how each person is related.'
-            : `Only ${head.name}, the head of this family, can change these relationships.`}
+          <UsersIcon size={15} />
+          <span>
+            {canEdit
+              ? 'As the head of this family, choose a relation on any member to move them into the right group.'
+              : `Only ${head.name}, the head of this family, can change these relationships.`}
+          </span>
         </p>
-      ) : (
-        <p className="ftree-hint">
-          It’s just {head.name} so far. Invite another family member and they’ll appear here, connected.
-        </p>
-      )}
+      ) : null}
       {error ? (
         <p className="ftree-hint ftree-error" role="alert">
           {error}

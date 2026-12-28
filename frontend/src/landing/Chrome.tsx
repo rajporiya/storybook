@@ -1,36 +1,51 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouterState } from '@tanstack/react-router';
 import { footerCols } from './data';
 import { Logo, MenuIcon, XIcon, AppBadges } from './ui';
 
 const nav = [
+  { label: 'Home', href: '/', dot: 'var(--c0)' },
   { label: 'Our Stories', href: '/stories', dot: 'var(--c0)' },
-  { label: 'How It Works', href: '/#how', dot: 'var(--c1)' },
+  { label: 'How It Works', href: '/how-it-works', dot: 'var(--c1)' },
   { label: 'Memory Books', href: '/memory-books', dot: 'var(--c2)' },
   { label: 'Pricing', href: '/pricing', dot: 'var(--c3)' },
+  { label: 'About', href: '/about', dot: 'var(--c2)' },
 ];
 
-/** Maps footer link labels to real pages where one exists. */
+/** Maps footer link labels to real pages on the site. */
 const footerHrefs: Record<string, string> = {
-  'How It Works': '/#how',
-  'All Features': '/#my-family',
+  'How It Works': '/how-it-works',
+  'All Features': '/features',
   'Memory Books': '/memory-books',
-  'Canvas Prints': '/#heirlooms',
-  'Acrylic Prints': '/#heirlooms',
+  'Canvas Prints': '/canvas-prints',
+  'Acrylic Prints': '/acrylic-prints',
   Pricing: '/pricing',
   'Why StoryBook Exists': '/about',
-  'My Family feed': '/#my-family',
-  'Family questions': '/#questions',
-  'Loved Ones': '/#timelines',
-  'Photo albums': '/#albums',
-  'Family timeline': '/#timelines',
-  'Time capsules': '/#voices',
-  'Family library': '/#albums',
-  'Voice notes': '/#voices',
-  'Invite family': '/#my-family',
-  'Writing help': '/#my-family',
+  'My Family feed': '/features/my-family',
+  'Family questions': '/features/family-questions',
+  'Loved Ones': '/features/loved-ones',
+  'Photo albums': '/features/photo-albums',
+  'Family timeline': '/features/family-timeline',
+  'Time capsules': '/features/time-capsules',
+  'Family library': '/features/family-library',
+  'Voice notes': '/features/voice-notes',
+  'Invite family': '/features/invite-family',
+  'Writing help': '/features/writing-help',
   'Our Stories': '/stories',
   'Browse by topic': '/stories',
+  'Compare platforms': '/compare',
+  'Storyworth alternative': '/compare/storyworth-alternative',
+  'Remento alternative': '/compare/remento-alternative',
+  'Best family memory apps': '/compare/best-family-memory-apps',
+  'StoryBook vs Ancestry': '/compare/vs-ancestry',
+  'StoryBook vs Google Photos': '/compare/vs-google-photos',
+  'StoryBook vs iCloud Albums': '/compare/vs-icloud-albums',
+  'StoryBook vs WhatsApp': '/compare/vs-whatsapp',
+  'StoryBook vs Facebook Groups': '/compare/vs-facebook-groups',
+  'StoryBook vs Tinybeans': '/compare/vs-tinybeans',
+  'What is a digital legacy?': '/discover/digital-legacy',
+  'What is a living library?': '/discover/living-library',
   'Family stories': '/stories',
   'Food and Recipes stories': '/stories',
   'Childhood stories': '/stories',
@@ -38,6 +53,14 @@ const footerHrefs: Record<string, string> = {
   'Life Lessons stories': '/stories',
   'Traditions stories': '/stories',
   'Travel stories': '/stories',
+  'All guides': '/guides',
+  'Photos and archives': '/guides/photos-and-archives',
+  'Voices and stories': '/guides/voices-and-stories',
+  'Questions to ask': '/guides/questions-to-ask',
+  Remembrance: '/guides/remembrance',
+  'Time capsules and legacy': '/guides/time-capsules-and-legacy',
+  'Gifts and occasions': '/guides/gifts-and-occasions',
+  'Family history': '/guides/family-history',
 };
 
 export function Header() {
@@ -123,46 +146,49 @@ export function Header() {
         </div>
       </div>
 
-      <div className="anc-menu-overlay" data-open={open ? 'true' : 'false'} aria-hidden={!open}>
-        <div className="anc-menu-panel" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="anc-menu-top">
-            <Logo href="/" />
-            <button type="button" className="anc-menu-btn" aria-label="Close menu" onClick={() => setOpen(false)}>
-              <XIcon />
-            </button>
-          </div>
-          <div className="anc-menu-links">
-            {nav.map((item) => (
-              <a
-                className={`anc-menu-link${isActive(item.href) ? ' is-active' : ''}`}
-                href={item.href}
-                key={item.label}
-                onClick={() => setOpen(false)}
-                aria-current={isActive(item.href) ? 'page' : undefined}
-              >
-                <span className="anc-menu-dot" style={{ ['--dot' as string]: item.dot }} />
-                {item.label}
-              </a>
-            ))}
-          </div>
-          <div className="anc-menu-actions">
-            {signedIn ? (
-              <a className="anc-menu-signup" href="/dashboard/our-family" onClick={() => setOpen(false)}>
-                Open Dashboard
-              </a>
-            ) : (
-              <>
-                <a className="anc-menu-login" href="/login">
-                  Log In
+      {createPortal(
+        <div className="anc-menu-overlay" data-open={open ? 'true' : 'false'} aria-hidden={!open}>
+          <div className="anc-menu-panel" role="dialog" aria-modal="true" aria-label="Menu">
+            <div className="anc-menu-top">
+              <Logo href="/" />
+              <button type="button" className="anc-menu-btn" aria-label="Close menu" onClick={() => setOpen(false)}>
+                <XIcon />
+              </button>
+            </div>
+            <div className="anc-menu-links">
+              {nav.map((item) => (
+                <a
+                  className={`anc-menu-link${isActive(item.href) ? ' is-active' : ''}`}
+                  href={item.href}
+                  key={item.label}
+                  onClick={() => setOpen(false)}
+                  aria-current={isActive(item.href) ? 'page' : undefined}
+                >
+                  <span className="anc-menu-dot" style={{ ['--dot' as string]: item.dot }} />
+                  {item.label}
                 </a>
-                <a className="anc-menu-signup" href="/signup">
-                  Start For Free
+              ))}
+            </div>
+            <div className="anc-menu-actions">
+              {signedIn ? (
+                <a className="anc-menu-signup" href="/dashboard/our-family" onClick={() => setOpen(false)}>
+                  Open Dashboard
                 </a>
-              </>
-            )}
+              ) : (
+                <>
+                  <a className="anc-menu-login" href="/login">
+                    Log In
+                  </a>
+                  <a className="anc-menu-signup" href="/signup">
+                    Start For Free
+                  </a>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      </div>
+        </div>,
+        document.body,
+      )}
     </header>
   );
 }

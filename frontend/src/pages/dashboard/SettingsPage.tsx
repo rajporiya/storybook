@@ -229,7 +229,7 @@ export function SettingsPage() {
 function LinkRow() {
   return (
     <span className="settings-side-link">
-      <a href="/privacy-policy">Privacy Policy</a>
+      <a href="/privacy">Privacy Policy</a>
       <span aria-hidden="true">·</span>
       <a href="/terms">Terms</a>
     </span>

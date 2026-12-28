@@ -74,9 +74,10 @@ body {
    ================================================================= */
 
 .anc-page .anc-header {
-  background: rgba(255, 255, 255, 0.92);
+  /* Avoid backdrop-filter here: it creates a containing block for the
+     position:fixed mobile menu overlay nested inside the header. */
+  background: #ffffff;
   border-bottom: 1px solid #f1f5f9;
-  backdrop-filter: blur(14px);
 }
 
 .anc-page .anc-nav-link:hover,

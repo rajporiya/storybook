@@ -12,8 +12,9 @@ import {
 } from './api';
 import { DashboardContext, type ComposerPrefill } from './context';
 import { MemoryComposer } from './MemoryComposer';
-import { Avatar, Spinner } from './components';
+import { Avatar, Modal, Spinner } from './components';
 import {
+  ArrowRightIcon,
   BellIcon,
   BookIcon,
   CalendarIcon,
@@ -32,13 +33,14 @@ import {
   QuestionIcon,
   SearchIcon,
   SettingsIcon,
+  SparkleIcon,
   StoriesIcon,
   TimelineIcon,
   UsersIcon,
   XIcon,
 } from './icons';
+import { LogoMark } from '../landing/ui';
 import './dashboard.css';
-import './dashboard-theme.css';
 
 type NavItem = { label: string; to: string; icon: (props: { size?: number }) => JSX.Element; badge?: number };
 
@@ -59,6 +61,7 @@ export function DashboardLayout() {
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const notificationIds = useRef<Set<string>>(new Set());
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [trialBlocked, setTrialBlocked] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
@@ -81,6 +84,15 @@ export function DashboardLayout() {
   useEffect(() => {
     void refresh();
   }, [refresh, dataVersion]);
+
+  useEffect(() => {
+    const onTrialExpired = () => {
+      setTrialBlocked(true);
+      void refresh();
+    };
+    window.addEventListener('storybook-trial-expired', onTrialExpired);
+    return () => window.removeEventListener('storybook-trial-expired', onTrialExpired);
+  }, [refresh]);
 
   const loadNotifications = useCallback(async () => {
     setNotificationsLoading(true);
@@ -136,7 +148,13 @@ export function DashboardLayout() {
       }
     }
     setNotificationsOpen(false);
-    await navigate({ to: item.link });
+    const target = new URL(item.link || '/dashboard/our-family', window.location.origin);
+    const params = Object.fromEntries(target.searchParams.entries());
+    if (Object.keys(params).length) {
+      await navigate({ to: target.pathname, search: params as any });
+    } else {
+      await navigate({ to: target.pathname });
+    }
   }, [navigate]);
 
   const markAllRead = useCallback(async () => {
@@ -191,6 +209,7 @@ export function DashboardLayout() {
       'memory-book': 'Memory book',
       invite: 'Invite family',
       settings: 'Settings',
+      whatsapp: 'WhatsApp',
     };
     document.title = `${titles[label] ?? 'My Family'} | StoryBook`;
   }, [pathname]);
@@ -227,6 +246,7 @@ export function DashboardLayout() {
       { label: 'Capsules', to: '/dashboard/capsules', icon: CapsuleIcon },
       { label: 'Library', to: '/dashboard/library', icon: LibraryIcon },
       { label: 'Questions', to: '/dashboard/questions', icon: QuestionIcon },
+      { label: 'WhatsApp', to: '/dashboard/whatsapp', icon: MessageIcon },
       { label: 'Memory book', to: '/dashboard/memory-book', icon: BookIcon },
     ];
     const more: NavItem[] = [
@@ -269,6 +289,8 @@ export function DashboardLayout() {
     { label: 'Loved ones', to: '/dashboard/loved-ones', icon: HeartIcon },
     { label: 'You', to: '/dashboard/settings', icon: SettingsIcon },
   ];
+  const trialExpired =
+    (Boolean(overview.trial?.expired) || trialBlocked) && overview.family.plan !== 'premium';
 
   return (
     <DashboardContext.Provider
@@ -293,14 +315,8 @@ export function DashboardLayout() {
 
         <aside className={`dash-sidebar${sidebarOpen ? ' is-open' : ''}`}>
           <div className="dash-brand-row">
-            <a className="dash-brand" href="/home" aria-label="StoryBook home">
-              <span className="dash-brand-icon" aria-hidden="true">
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 7.3C10.2 6 7.8 5.4 4.8 5.5v11.2c3-.1 5.4.5 7.2 1.8 1.8-1.3 4.2-1.9 7.2-1.8V5.5c-3-.1-5.4.5-7.2 1.8Z" />
-                  <path d="M12 7.3v11.2" />
-                  <path d="M7.6 9.5c.9-.1 1.7 0 2.5.3M7.6 12.5c.9-.1 1.7 0 2.5.3M16.4 9.5c-.9-.1-1.7 0-2.5.3M16.4 12.5c-.9-.1-1.7 0-2.5.3" strokeWidth="1.3" opacity=".8" />
-                </svg>
-              </span>
+            <a className="dash-brand" href="/" aria-label="StoryBook home">
+              <LogoMark className="dash-brand-mark" />
               StoryBook
             </a>
             <button type="button" className="dash-icon-button dash-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close menu">
@@ -492,6 +508,57 @@ export function DashboardLayout() {
             {toastMessage}
           </div>
         ) : null}
+
+        {trialExpired ? (
+          <Modal
+            open
+            onClose={() => undefined}
+            title="Your 7-day free trial has ended"
+            dismissible={false}
+          >
+            <div className="trial-gate">
+              <span className="trial-gate-badge">
+                <SparkleIcon size={14} />
+                7-day free trial ended
+              </span>
+              <h3 className="trial-gate-title">Continue your family&apos;s story with Premium.</h3>
+              <p className="trial-gate-lead">
+                Your free 7-day trial is over, so actions are paused. You can still log in, but to add
+                memories, photos, answers and more, continue to purchase Premium for your whole family.
+              </p>
+              <ul className="trial-gate-list">
+                <li>
+                  <CheckIcon size={15} />
+                  Add memories, photos, videos and voice notes
+                </li>
+                <li>
+                  <CheckIcon size={15} />
+                  100 GB shared family storage
+                </li>
+                <li>
+                  <CheckIcon size={15} />
+                  One plan covers every member of {overview.family.name}
+                </li>
+              </ul>
+              <div className="trial-gate-actions">
+                <Link to="/checkout" className="dash-button dash-button-pink trial-gate-cta">
+                  Continue to purchase
+                  <ArrowRightIcon size={16} />
+                </Link>
+                <button
+                  type="button"
+                  className="dash-button dash-button-ghost"
+                  onClick={() => void signOut()}
+                >
+                  Log out
+                </button>
+              </div>
+              <p className="trial-gate-foot">
+                Upgrade anytime — your family&apos;s memories stay safe.
+              </p>
+            </div>
+          </Modal>
+        ) : null}
       </div>
     </DashboardContext.Provider>
   );
@@ -511,6 +578,8 @@ function notificationIcon(type: AppNotification['type']) {
       return <CalendarIcon size={17} />;
     case 'book':
       return <BookIcon size={17} />;
+    case 'chat':
+      return <MessageIcon size={17} />;
     default:
       return <FamilyIcon size={17} />;
   }

@@ -12,7 +12,6 @@ import {
   CheckIcon,
   FamilyIcon,
   HeartIcon,
-  LockIcon,
   PhotosIcon,
   PlusIcon,
   QuestionIcon,
@@ -66,51 +65,37 @@ export function OurFamilyPage() {
   return (
     <div className="dash-page our-family-page">
       <header className="family-hero">
-        <div className="family-hero-copy">
-          <span className="dash-eyebrow"><span className="dash-dot dash-dot-pink" />My Family</span>
-          <h1 className="family-title">{overview.family.name}</h1>
+        <span className="dash-eyebrow"><span className="dash-dot dash-dot-pink" />My Family</span>
+        <h1 className="family-title">{overview.family.name}</h1>
 
-          <div className="family-pills">
-            <span className="family-role-pill">
-              <span className="family-role-dot" style={{ background: familyRole === 'Owner' ? '#4f46e5' : '#64748b' }} />
-              {familyRole}
-            </span>
-            <span className="family-count-pill">
-              <UsersIcon size={15} />
-              {memberLabel}
-            </span>
-          </div>
-
-          <div className="family-members-row">
-            <AvatarStack members={overview.members} size={44} />
-            <button
-              type="button"
-              className="dash-button dash-button-ghost family-tree-button"
-              onClick={() => setTreeOpen(true)}
-              aria-label="Open the family tree"
-            >
-              <FamilyIcon size={17} />
-              Family
-            </button>
-            {canInvite ? (
-              <Link to="/dashboard/invite" className="dash-button dash-button-pink family-invite-button">
-                <UsersIcon size={17} />
-                Invite
-              </Link>
-            ) : null}
-          </div>
+        <div className="family-pills">
+          <span className="family-role-pill">
+            <span className="family-role-dot" style={{ background: familyRole === 'Owner' ? '#4f46e5' : '#64748b' }} />
+            {familyRole}
+          </span>
+          <span className="family-count-pill">
+            <UsersIcon size={15} />
+            {memberLabel}
+          </span>
         </div>
 
-        <div className="family-hero-art" aria-hidden="true">
-          <figure className="family-hero-photo family-hero-photo-a">
-            <img src="/landing/hero-nan-twins.jpg" alt="" loading="lazy" />
-          </figure>
-          <figure className="family-hero-photo family-hero-photo-b">
-            <img src="/landing/hero-sunday-dinner.jpg" alt="" loading="lazy" />
-          </figure>
-          <span className="family-hero-badge">
-            <LockIcon size={14} /> Private by default
-          </span>
+        <div className="family-members-row">
+          <AvatarStack members={overview.members} size={44} />
+          <button
+            type="button"
+            className="dash-button dash-button-ghost family-tree-button"
+            onClick={() => setTreeOpen(true)}
+            aria-label="Open the family tree"
+          >
+            <FamilyIcon size={17} />
+            Family
+          </button>
+          {canInvite ? (
+            <Link to="/dashboard/invite" className="dash-button dash-button-pink family-invite-button">
+              <UsersIcon size={17} />
+              Invite
+            </Link>
+          ) : null}
         </div>
       </header>
 

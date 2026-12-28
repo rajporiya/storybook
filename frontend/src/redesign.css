@@ -1,0 +1,734 @@
+/* ------------------------------------------------------------------
+   StoryBook — layout, typography & responsive refresh
+   Uses the existing brand palette only (white, navy #0f172a, indigo #4f46e5
+   and the existing slate greys). No new colours are introduced here.
+   Loaded last so it layers cleanly over component styles.
+   ------------------------------------------------------------------ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: clip;
+}
+
+/* Display type: editorial serif for big headlines, clean sans for UI */
+.anc-hero-title,
+.anc-h2,
+.static-hero-title,
+.auth-title,
+.signup-title,
+.story-intro h1,
+.memory-hero h1,
+.fm-title,
+.mf-title,
+.anc-mf-title,
+.anc-questions-title,
+.anc-title,
+.dash-shell .dash-content h1,
+.adm-shell .adm-page-title {
+  font-family: "Fraunces", "Plus Jakarta Sans", Georgia, serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.032em !important;
+}
+
+/* =================================================================
+   Header, mobile menu
+   ================================================================= */
+
+.anc-page .anc-header {
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom: 1px solid #f1f5f9;
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.anc-page .anc-header-inner {
+  min-height: 76px;
+}
+
+.anc-page .anc-nav {
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #f8fafc;
+}
+
+.anc-page .anc-nav-link,
+.anc-page .anc-login {
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.anc-page .anc-nav-link:hover,
+.anc-page .anc-login:hover {
+  background: #eef2ff;
+  box-shadow: none;
+}
+
+.anc-page .anc-nav-link.is-active,
+.anc-page .anc-login.is-active,
+.anc-menu-link.is-active {
+  background: #111827;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.anc-page .anc-header-cta {
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: #111827;
+  color: #ffffff;
+}
+
+.anc-page .anc-header-cta:hover {
+  background: #1f2937;
+}
+
+.anc-menu-btn {
+  border-color: rgba(15, 23, 42, 0.18);
+  border-radius: 14px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.anc-menu-overlay {
+  background: rgba(15, 23, 42, 0.4);
+}
+
+.anc-menu-panel {
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  max-height: calc(100dvh - 24px);
+  padding: 12px 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow: 0 40px 80px -36px rgba(15, 23, 42, 0.55);
+}
+
+.anc-menu-top {
+  min-height: 52px;
+  padding: 0 2px 0 10px;
+}
+
+.anc-menu-links {
+  padding: 8px 0 4px;
+}
+
+.anc-menu-link {
+  min-height: 48px;
+  padding: 12px;
+  border-radius: 14px;
+  font-family: "Fraunces", "Plus Jakarta Sans", Georgia, serif;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.anc-menu-actions {
+  padding: 8px 2px 0;
+  gap: 10px;
+}
+
+.anc-menu-login,
+.anc-menu-signup {
+  min-height: 52px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+.anc-menu-login {
+  border: 1.5px solid #cbd5e1;
+  color: #0f172a;
+}
+
+.anc-menu-signup {
+  background: #111827;
+  color: #ffffff;
+}
+
+/* =================================================================
+   Landing: buttons, badges, tiles, cards
+   ================================================================= */
+
+.anc-page .anc-badge {
+  padding: 8px 14px;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+}
+
+.anc-page .anc-btn-primary {
+  padding: 11px 11px 11px 26px;
+  border-radius: 999px;
+}
+
+.anc-page .anc-arrow-tile {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+
+.anc-page .anc-btn-outline {
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.anc-page .anc-pause {
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.anc-page .anc-hero {
+  padding-top: clamp(42px, 5vw, 72px);
+}
+
+.anc-page .anc-hero-title {
+  line-height: 1.02;
+}
+
+.anc-page .anc-section {
+  padding-top: clamp(70px, 8vw, 112px);
+}
+
+.anc-page .anc-h2 {
+  line-height: 1.04;
+}
+
+.anc-page .anc-tile {
+  border-radius: 26px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 22px 40px -32px rgba(15, 23, 42, 0.35);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.anc-page .anc-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 30px 48px -30px rgba(15, 23, 42, 0.42);
+}
+
+.anc-page .anc-question {
+  border-radius: 22px;
+  box-shadow: 0 16px 30px -24px rgba(15, 23, 42, 0.45);
+}
+
+.anc-page .anc-story-frame,
+.anc-page .anc-story-lead,
+.anc-page .anc-story-item,
+.anc-page .anc-mf-card,
+.anc-page .anc-heirloom,
+.anc-page .anc-review,
+.anc-page .anc-voices-frame,
+.anc-page .anc-capsule,
+.anc-page .anc-library,
+.anc-page .anc-albums-photo,
+.anc-page .anc-timeline-figure,
+.anc-page .anc-notes .anc-note {
+  border-radius: 26px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  box-shadow: 0 24px 46px -36px rgba(15, 23, 42, 0.35);
+}
+
+.anc-page .anc-heirloom-panel {
+  border-radius: 26px 26px 0 0;
+}
+
+.anc-page .anc-people {
+  border-radius: 24px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+}
+
+.anc-page .anc-faq-item {
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.anc-page .anc-cta-slab {
+  border-radius: 36px;
+}
+
+/* =================================================================
+   Static pages, pricing, contact, legal, informational pages
+   ================================================================= */
+
+.static-page .static-hero {
+  padding-top: clamp(40px, 5.5vw, 76px);
+}
+
+.static-page .static-hero-title {
+  max-width: 16ch;
+  line-height: 1.02;
+}
+
+.static-page .static-card {
+  border-radius: 26px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  box-shadow: 0 22px 42px -36px rgba(15, 23, 42, 0.35);
+}
+
+.static-page .static-card:hover {
+  box-shadow: 0 28px 48px -34px rgba(15, 23, 42, 0.4);
+}
+
+.static-page .static-panel {
+  border-radius: 26px;
+  box-shadow: 0 26px 50px -36px rgba(15, 23, 42, 0.65);
+}
+
+.static-page .static-stat {
+  border-radius: 22px;
+}
+
+.static-page .static-stat strong {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+}
+
+.static-page .price-card {
+  border-radius: 28px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  box-shadow: 0 24px 46px -38px rgba(15, 23, 42, 0.35);
+}
+
+.static-page .price-card.is-featured {
+  border-color: transparent;
+  box-shadow: 0 32px 64px -38px rgba(15, 23, 42, 0.65);
+}
+
+.static-page .price-amount {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.static-page .legal-intro,
+.static-page .legal-contact-card {
+  border-radius: 24px;
+}
+
+.static-page .legal-callout {
+  border-radius: 20px;
+}
+
+.static-page .nf-card {
+  border-radius: 22px;
+}
+
+.static-page .contact-topic {
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+}
+
+.static-page .contact-channel {
+  border-radius: 18px;
+}
+
+.static-page a.static-card {
+  color: inherit;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.static-page a.static-card:hover {
+  transform: translateY(-3px);
+}
+
+/* =================================================================
+   Auth pages (login, signup, first memory)
+   ================================================================= */
+
+.auth-page .auth-form-box {
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: 28px;
+  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 34px 70px -48px rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.auth-page .auth-input,
+.signup-page .signup-input,
+.fm-page .fm-input,
+.fm-page .fm-textarea {
+  border-radius: 14px;
+}
+
+.auth-page .auth-submit,
+.signup-page .signup-submit,
+.fm-page .fm-save {
+  border-radius: 14px;
+}
+
+.auth-page .auth-social,
+.signup-page .signup-social {
+  border-radius: 14px;
+}
+
+.auth-page .auth-photo-card,
+.signup-page .signup-photo-card,
+.auth-page .auth-quote-card,
+.signup-page .signup-quote-card {
+  border-radius: 26px;
+}
+
+.fm-page .fm-card {
+  border-radius: 26px;
+}
+
+/* =================================================================
+   Stories, Memory Books, Checkout
+   ================================================================= */
+
+.story-archive .story-eyebrow,
+.story-archive .story-promises article,
+.story-archive .story-filter,
+.story-archive .story-item,
+.story-archive .story-lead {
+  border-radius: 20px;
+}
+
+.story-archive .story-share-button,
+.memory-books-page .memory-primary-button,
+.memory-books-page .memory-secondary-button {
+  border-radius: 999px;
+}
+
+.story-archive .story-share-button span,
+.memory-books-page .memory-primary-button span,
+.memory-books-page .memory-primary-button-light span {
+  border-radius: 50%;
+}
+
+.memory-books-page .memory-final-cta {
+  border-radius: 36px;
+}
+
+.memory-books-page .memory-format-card {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 26px;
+}
+
+.checkout-card {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 28px;
+}
+
+.checkout-session,
+.checkout-secure {
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 18px;
+}
+
+.checkout-summary {
+  border-radius: 28px;
+}
+
+.checkout-notice {
+  border-radius: 16px;
+}
+
+/* =================================================================
+   Dashboard & Admin: shape polish only (existing colours kept)
+   ================================================================= */
+
+.dash-shell .dash-nav-link {
+  border-radius: 12px;
+}
+
+.dash-shell .dash-family-card {
+  border-radius: 18px;
+}
+
+.dash-shell .dash-memory-card,
+.dash-shell .album-card,
+.dash-shell .capsule-card,
+.dash-shell .asked-card,
+.dash-shell .dash-empty,
+.dash-shell .family-rail-note,
+.dash-shell .family-nudge-card,
+.dash-shell .dash-modal,
+.dash-shell .dash-popover {
+  border-radius: 22px;
+  box-shadow: 0 22px 44px -38px rgba(15, 23, 42, 0.35);
+}
+
+.dash-shell .family-invite-card,
+.dash-shell .family-question,
+.dash-shell .questions-today,
+.dash-shell .settings-plan-card {
+  border-radius: 24px;
+}
+
+.dash-shell .dash-field input,
+.dash-shell .dash-input,
+.dash-shell .dash-comment-input {
+  border-radius: 12px;
+}
+
+.adm-shell .adm-panel,
+.adm-shell .adm-stat-card,
+.adm-shell .adm-table-card,
+.adm-shell .adm-card,
+.adm-shell .adm-manage-card {
+  border-radius: 20px;
+}
+
+.adm-shell input,
+.adm-shell textarea,
+.adm-shell select {
+  border-radius: 12px;
+}
+
+.adm-login-title,
+.adm-login-brand h1 {
+  font-family: "Fraunces", "Plus Jakarta Sans", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.adm-login-brand {
+  background-image: radial-gradient(520px 320px at 90% 0%, rgba(79, 70, 229, 0.28), transparent 68%);
+}
+
+.adm-login-submit {
+  border-radius: 14px;
+}
+
+/* =================================================================
+   Global responsive refinements
+   ================================================================= */
+
+@media (max-width: 1060px) {
+  .anc-page .anc-header-inner {
+    min-height: 72px;
+  }
+  .anc-page .anc-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .anc-wrap,
+  .static-page .anc-wrap {
+    width: min(1240px, 100% - 32px);
+  }
+
+  .anc-page .anc-header-inner {
+    min-height: 64px;
+  }
+
+  .anc-page .anc-hero {
+    padding-top: 30px;
+  }
+
+  .anc-page .anc-hero-title {
+    font-size: clamp(38px, 12.5vw, 56px);
+    line-height: 1.03;
+  }
+
+  .anc-page .anc-hero-lead {
+    margin-top: 18px;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .anc-page .anc-hero-ctas {
+    margin-top: 24px;
+    gap: 10px;
+  }
+
+  .anc-page .anc-hero-ctas .anc-btn-primary,
+  .anc-page .anc-hero-ctas .anc-btn-outline,
+  .static-hero-actions .anc-btn-primary,
+  .static-hero-actions .anc-btn-outline {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .anc-page .anc-cta-slab {
+    border-radius: 26px;
+  }
+
+  .anc-page .anc-cta-pink,
+  .anc-page .anc-cta-blue {
+    display: none;
+  }
+
+  .static-page .static-hero {
+    padding-top: 28px;
+  }
+
+  .static-page .static-hero-title {
+    font-size: clamp(34px, 10vw, 46px);
+    line-height: 1.05;
+  }
+
+  .static-page .static-hero-lead {
+    margin-top: 16px;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .static-page .static-section .anc-h2 {
+    font-size: clamp(30px, 8.5vw, 40px);
+  }
+
+  .static-page .static-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .static-page .static-stat {
+    padding: 18px 16px;
+  }
+
+  .story-archive-main {
+    width: min(1120px, 100% - 32px);
+    padding: 28px 0 56px;
+  }
+
+  .story-intro h1 {
+    font-size: clamp(36px, 11vw, 52px);
+  }
+
+  .memory-books-page main,
+  .memory-books-page .memory-main {
+    width: min(1120px, 100% - 32px);
+  }
+
+  .checkout-layout {
+    gap: 20px;
+  }
+
+  .checkout-card {
+    padding: 22px 18px;
+    border-radius: 24px;
+  }
+
+  .checkout-actions .checkout-submit {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .anc-page .anc-hero-title {
+    font-size: 36px;
+  }
+
+  .anc-page .anc-logo,
+  .auth-page .auth-logo,
+  .signup-page .signup-logo {
+    font-size: 21px;
+  }
+
+  .anc-menu-link {
+    font-size: 20px !important;
+  }
+}
+
+/* Dashboard & admin mobile safety */
+@media (max-width: 900px) {
+  .dash-shell .dash-content {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .adm-shell .adm-content {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (max-width: 599px) {
+  .dash-shell .dash-content {
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dash-shell .dash-mobile-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .dash-shell .dash-topbar {
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 8px;
+  }
+
+  .dash-shell .dash-search-trigger span,
+  .dash-shell .dash-search-trigger kbd {
+    display: none;
+  }
+
+  .dash-shell .dash-search-trigger {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .dash-shell .dash-add-top {
+    padding: 0 12px;
+    height: 40px;
+  }
+
+  .adm-shell .adm-content {
+    padding: 14px 12px 28px;
+  }
+
+  .adm-shell .adm-topbar {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .adm-shell .adm-panel,
+  .adm-shell .adm-card {
+    border-radius: 16px;
+  }
+
+  .adm-shell .adm-table-wrap,
+  .adm-shell .adm-table-card {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Touch-friendly controls */
+@media (pointer: coarse) {
+  .anc-menu-link,
+  .anc-page .anc-nav-link,
+  .anc-page .anc-btn-outline,
+  .anc-page .anc-btn-primary,
+  .static-page .static-field input,
+  .static-page .static-field select {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

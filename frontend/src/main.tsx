@@ -5,6 +5,11 @@ import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { router } from './router';
 import './index.css';
 import './theme.css';
+import './redesign.css';
+import './theme-mode.css';
+import { ThemeToggle, initTheme } from './themeMode';
+
+initTheme();
 
 const theme = createTheme({
   palette: {
@@ -27,6 +32,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <RouterProvider router={router} />
+      <ThemeToggle className="sb-theme-floating" />
     </ThemeProvider>
   </React.StrictMode>,
 );

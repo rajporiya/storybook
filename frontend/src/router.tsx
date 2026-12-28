@@ -23,14 +23,13 @@ import { QuestionsPage } from './pages/dashboard/QuestionsPage';
 import { InvitePage } from './pages/dashboard/InvitePage';
 import { MemoryBookPage } from './pages/dashboard/MemoryBookPage';
 import { SettingsPage } from './pages/dashboard/SettingsPage';
+import { WhatsAppPage } from './pages/dashboard/WhatsAppPage';
 import { PublicBookPage } from './pages/PublicBookPage';
 import { AboutPage } from './pages/static/AboutPage';
-import { HomePage as PublicHomePage } from './public-site/HomePage';
-import { PublicAboutPage } from './public-site/AboutPage';
-import { PublicLoginPage } from './public-site/LoginPage';
-import { PublicSignupPage } from './public-site/SignupPage';
 import { PricingPage } from './pages/static/PricingPage';
 import { CheckoutPage } from './pages/CheckoutPage';
+import { InfoPage } from './pages/static/InfoPage';
+import { INFO_PAGES } from './pages/static/infoContent';
 import { ContactPage } from './pages/static/ContactPage';
 import { PrivacyPage } from './pages/static/PrivacyPage';
 import { TermsPage } from './pages/static/TermsPage';
@@ -43,6 +42,12 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
+  component: () => <LandingPage />,
+});
+
+const homeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/home',
   component: () => <LandingPage />,
 });
 
@@ -76,31 +81,6 @@ const aboutRoute = createRoute({
   component: () => <AboutPage />,
 });
 
-// New public-site pages (new navbar) — existing "/" and "/about" stay untouched.
-const publicHomeRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/home',
-  component: () => <PublicHomePage />,
-});
-
-const publicAboutRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/about-us',
-  component: () => <PublicAboutPage />,
-});
-
-const publicLoginRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/home/login',
-  component: () => <PublicLoginPage />,
-});
-
-const publicSignupRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/home/signup',
-  component: () => <PublicSignupPage />,
-});
-
 const pricingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/pricing',
@@ -130,6 +110,20 @@ const termsRoute = createRoute({
   path: '/terms',
   component: () => <TermsPage />,
 });
+
+const privacyPolicyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy-policy',
+  component: () => <PrivacyPage />,
+});
+
+const infoRoutes = Object.entries(INFO_PAGES).map(([path, content]) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    component: () => <InfoPage content={content} />,
+  }),
+);
 
 const notFoundRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -258,22 +252,27 @@ const settingsRoute = createRoute({
   component: () => <SettingsPage />,
 });
 
+const whatsAppRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'whatsapp',
+  component: () => <WhatsAppPage />,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  homeRoute,
   signupRoute,
   storiesRoute,
   memoryBooksRoute,
   loginRoute,
   aboutRoute,
-  publicHomeRoute,
-  publicAboutRoute,
-  publicLoginRoute,
-  publicSignupRoute,
   pricingRoute,
   checkoutRoute,
   contactRoute,
   privacyRoute,
+  privacyPolicyRoute,
   termsRoute,
+  ...infoRoutes,
   firstMemoryRoute,
   publicBookRoute,
   adminLoginRoute,
@@ -291,6 +290,7 @@ const routeTree = rootRoute.addChildren([
     memoryBookRoute,
     inviteRoute,
     settingsRoute,
+    whatsAppRoute,
   ]),
   notFoundRoute,
 ]);
