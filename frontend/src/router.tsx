@@ -25,6 +25,10 @@ import { MemoryBookPage } from './pages/dashboard/MemoryBookPage';
 import { SettingsPage } from './pages/dashboard/SettingsPage';
 import { PublicBookPage } from './pages/PublicBookPage';
 import { AboutPage } from './pages/static/AboutPage';
+import { HomePage as PublicHomePage } from './public-site/HomePage';
+import { PublicAboutPage } from './public-site/AboutPage';
+import { PublicLoginPage } from './public-site/LoginPage';
+import { PublicSignupPage } from './public-site/SignupPage';
 import { PricingPage } from './pages/static/PricingPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { ContactPage } from './pages/static/ContactPage';
@@ -70,6 +74,31 @@ const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/about',
   component: () => <AboutPage />,
+});
+
+// New public-site pages (new navbar) — existing "/" and "/about" stay untouched.
+const publicHomeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/home',
+  component: () => <PublicHomePage />,
+});
+
+const publicAboutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/about-us',
+  component: () => <PublicAboutPage />,
+});
+
+const publicLoginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/home/login',
+  component: () => <PublicLoginPage />,
+});
+
+const publicSignupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/home/signup',
+  component: () => <PublicSignupPage />,
 });
 
 const pricingRoute = createRoute({
@@ -236,6 +265,10 @@ const routeTree = rootRoute.addChildren([
   memoryBooksRoute,
   loginRoute,
   aboutRoute,
+  publicHomeRoute,
+  publicAboutRoute,
+  publicLoginRoute,
+  publicSignupRoute,
   pricingRoute,
   checkoutRoute,
   contactRoute,

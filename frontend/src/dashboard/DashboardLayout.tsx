@@ -37,8 +37,8 @@ import {
   UsersIcon,
   XIcon,
 } from './icons';
-import { LogoMark } from '../landing/ui';
 import './dashboard.css';
+import './dashboard-theme.css';
 
 type NavItem = { label: string; to: string; icon: (props: { size?: number }) => JSX.Element; badge?: number };
 
@@ -293,8 +293,14 @@ export function DashboardLayout() {
 
         <aside className={`dash-sidebar${sidebarOpen ? ' is-open' : ''}`}>
           <div className="dash-brand-row">
-            <a className="dash-brand" href="/" aria-label="StoryBook home">
-              <LogoMark className="dash-brand-mark" />
+            <a className="dash-brand" href="/home" aria-label="StoryBook home">
+              <span className="dash-brand-icon" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 7.3C10.2 6 7.8 5.4 4.8 5.5v11.2c3-.1 5.4.5 7.2 1.8 1.8-1.3 4.2-1.9 7.2-1.8V5.5c-3-.1-5.4.5-7.2 1.8Z" />
+                  <path d="M12 7.3v11.2" />
+                  <path d="M7.6 9.5c.9-.1 1.7 0 2.5.3M7.6 12.5c.9-.1 1.7 0 2.5.3M16.4 9.5c-.9-.1-1.7 0-2.5.3M16.4 12.5c-.9-.1-1.7 0-2.5.3" strokeWidth="1.3" opacity=".8" />
+                </svg>
+              </span>
               StoryBook
             </a>
             <button type="button" className="dash-icon-button dash-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close menu">
