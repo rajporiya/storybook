@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
+import { requireTrialAccess } from '../middleware/trial.js';
 import { User } from '../models/User.js';
 import { FamilyQuestion } from '../models/FamilyQuestion.js';
 import { ensureFamily } from './family-helpers.js';
@@ -15,6 +16,7 @@ import {
 export const aiRouter = Router();
 
 aiRouter.use(requireAuth);
+aiRouter.use(requireTrialAccess);
 
 const polishSchema = z.object({
   text: z.string().trim().min(1, 'Write a little first, then ask for help').max(5000),

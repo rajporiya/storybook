@@ -8,7 +8,8 @@ export type NotificationType =
   | 'capsule_open'
   | 'birthday'
   | 'member'
-  | 'book';
+  | 'book'
+  | 'chat';
 
 export interface INotification extends Document {
   family: Types.ObjectId;
@@ -32,7 +33,7 @@ const NotificationSchema = new Schema<INotification>({
   actorName: { type: String, default: '' },
   type: {
     type: String,
-    enum: ['memory', 'comment', 'heart', 'question', 'capsule_open', 'birthday', 'member', 'book'],
+    enum: ['memory', 'comment', 'heart', 'question', 'capsule_open', 'birthday', 'member', 'book', 'chat'],
     required: true,
   },
   title: { type: String, required: true, maxlength: 200 },

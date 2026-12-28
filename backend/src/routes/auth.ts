@@ -7,6 +7,7 @@ import { env } from '../config/env.js';
 import { redis } from '../config/redis.js';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import { ensureFamily } from './family-helpers.js';
+import { getTrialStatus } from '../services/trial.js';
 
 export const authRouter = Router();
 
@@ -39,7 +40,7 @@ authRouter.post('/register', async (req, res) => {
     }
     const token = jwt.sign({ sub: user._id, email: user.email }, env.jwtSecret, { expiresIn: env.jwtExpiresIn as any });
     cacheSession(user._id, token);
-    res.status(201).json({ token, user: publicUser(user) });
+    res.status(201).json({ token, user: publicUser(user), trial: getTrialStatus(user, family) });
   } catch (e: any) {
     res.status(400).json({ error: e.message ?? 'Invalid input' });
   }
@@ -52,10 +53,10 @@ authRouter.post('/login', async (req, res) => {
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
     const ok = await bcrypt.compare(data.password, user.passwordHash);
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
-    await ensureFamily(user as any);
+    const family = await ensureFamily(user as any);
     const token = jwt.sign({ sub: user._id, email: user.email }, env.jwtSecret, { expiresIn: env.jwtExpiresIn as any });
     cacheSession(user._id, token);
-    res.json({ token, user: publicUser(user) });
+    res.json({ token, user: publicUser(user), trial: getTrialStatus(user, family) });
   } catch (e: any) {
     res.status(400).json({ error: e.message ?? 'Invalid input' });
   }
@@ -67,8 +68,8 @@ authRouter.get('/me', requireAuth, async (req, res) => {
     if (!userId) return res.status(401).json({ error: 'Please log in to continue' });
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ error: 'Account not found' });
-    await ensureFamily(user as any);
-    res.json({ user: publicUser(user) });
+    const family = await ensureFamily(user as any);
+    res.json({ user: publicUser(user), trial: getTrialStatus(user, family) });
   } catch {
     res.status(500).json({ error: 'Could not load your account' });
   }

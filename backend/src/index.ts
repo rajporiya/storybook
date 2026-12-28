@@ -11,6 +11,7 @@ import { notificationRouter } from './routes/notifications.js';
 import { aiRouter } from './routes/ai.js';
 import { publicRouter } from './routes/public.js';
 import { paymentsRouter } from './routes/payments.js';
+import { chatRouter } from './routes/chat.js';
 import { startScheduler } from './services/scheduler.js';
 
 const app = express();
@@ -29,6 +30,7 @@ app.use('/api/ai', aiRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/public', publicRouter);
 app.use('/api/payments', paymentsRouter);
+app.use('/api/chat', chatRouter);
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);

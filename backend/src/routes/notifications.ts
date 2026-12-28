@@ -5,6 +5,7 @@ import { env } from '../config/env.js';
 import { Notification } from '../models/Notification.js';
 import { User } from '../models/User.js';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
+import { requireTrialAccess } from '../middleware/trial.js';
 import { addClient, removeClient } from '../services/events.js';
 import { serializeNotification } from '../services/notifications.js';
 
@@ -52,6 +53,7 @@ notificationRouter.get('/stream', (req, res) => {
 });
 
 notificationRouter.use(requireAuth);
+notificationRouter.use(requireTrialAccess);
 
 notificationRouter.get('/', async (req, res) => {
   try {

@@ -8,6 +8,7 @@ export interface IUser extends Document {
   familyId?: Types.ObjectId | null;
   digestOptIn: boolean;
   lastDigestAt?: Date | null;
+  trialEndsAt?: Date | null;
   createdAt: Date;
 }
 
@@ -19,6 +20,8 @@ const UserSchema = new Schema<IUser>({
   familyId: { type: Schema.Types.ObjectId, ref: 'Family', default: null },
   digestOptIn: { type: Boolean, default: false },
   lastDigestAt: { type: Date, default: null },
+  // Free trial lasts 7 days from account creation; existing accounts fall back to createdAt.
+  trialEndsAt: { type: Date, default: () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
   createdAt: { type: Date, default: Date.now },
 });
 

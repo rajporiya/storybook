@@ -15,6 +15,8 @@ import { Timeline } from '../models/Timeline.js';
 import { Capsule } from '../models/Capsule.js';
 import { LibraryPhoto } from '../models/LibraryPhoto.js';
 import { FamilyQuestion } from '../models/FamilyQuestion.js';
+import { ChatMessage } from '../models/ChatMessage.js';
+import { Notification } from '../models/Notification.js';
 
 export const adminRouter = Router();
 
@@ -508,6 +510,8 @@ adminRouter.delete('/families/:id', async (req, res) => {
       Capsule.deleteMany({ family: familyId }),
       LibraryPhoto.deleteMany({ family: familyId }),
       FamilyQuestion.deleteMany({ family: familyId }),
+      ChatMessage.deleteMany({ family: familyId }),
+      Notification.deleteMany({ family: familyId }),
       User.updateMany({ familyId }, { $set: { familyId: null } }),
     ]);
     await Family.deleteOne({ _id: familyId });

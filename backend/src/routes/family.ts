@@ -2,6 +2,8 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
+import { requireTrialAccess } from '../middleware/trial.js';
+import { getTrialStatus } from '../services/trial.js';
 import { User } from '../models/User.js';
 import { Memory } from '../models/Memory.js';
 import { LovedOne } from '../models/LovedOne.js';
@@ -20,6 +22,7 @@ import { booksRouter } from './books.js';
 
 export const familyRouter = Router();
 familyRouter.use(requireAuth);
+familyRouter.use(requireTrialAccess);
 familyRouter.use('/books', booksRouter);
 
 const photoField = z.string().max(12_000_000);
@@ -145,6 +148,7 @@ familyRouter.get('/overview', async (req, res) => {
         answered: Boolean(answeredToday),
       },
       latest: memories.map((memory) => serializeMemory(memory, userId)),
+      trial: getTrialStatus(user, family),
     });
   } catch (error) {
     handleError(res, error, 'Could not load your family');

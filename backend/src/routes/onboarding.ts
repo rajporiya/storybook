@@ -3,9 +3,12 @@ import { z } from 'zod';
 import { Memory } from '../models/Memory.js';
 import { User } from '../models/User.js';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
+import { requireTrialAccess } from '../middleware/trial.js';
 import { ensureFamily } from './family-helpers.js';
 
 export const onboardingRouter = Router();
+onboardingRouter.use(requireAuth);
+onboardingRouter.use(requireTrialAccess);
 
 const dataUrl = z
   .string()
