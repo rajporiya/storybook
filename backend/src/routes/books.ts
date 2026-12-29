@@ -49,7 +49,7 @@ function handleError(res: Response, error: unknown, fallback: string) {
  * Rendering happens after the HTTP response so the composer stays instant.
  * The client polls `GET /family/books` until the status becomes `ready`.
  */
-async function generateBook(bookId: string) {
+export async function generateBook(bookId: string) {
   const book = await Book.findById(bookId).catch(() => null);
   if (!book) return;
 

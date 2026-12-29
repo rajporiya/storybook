@@ -7,6 +7,7 @@ import { Family } from '../models/Family.js';
 import { ChatMessage } from '../models/ChatMessage.js';
 import { ensureFamily, initialsOf } from './family-helpers.js';
 import { createNotification, notifyFamily } from '../services/notifications.js';
+import { assertFamilyStorageAvailable, bytesOf } from '../services/storage.js';
 
 export const chatRouter = Router();
 chatRouter.use(requireAuth);
@@ -22,7 +23,8 @@ async function context(req: AuthedRequest) {
 
 function handleError(res: Response, error: any, fallback = 'Something went wrong') {
   const message = error?.issues?.[0]?.message ?? error?.message ?? fallback;
-  res.status(400).json({ error: message });
+  const status = typeof error?.status === 'number' ? error.status : 400;
+  res.status(status).json({ error: message });
 }
 
 function serializeMessage(message: any, userId: string) {
@@ -217,6 +219,7 @@ chatRouter.post('/messages', async (req, res) => {
       recipient = member.user;
     }
 
+    if (media) await assertFamilyStorageAvailable(family, bytesOf(media));
     const created = await ChatMessage.create({
       family: family._id,
       sender: user._id,

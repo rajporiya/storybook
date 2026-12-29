@@ -18,6 +18,15 @@ import { ALL_QUESTIONS, QUESTION_BANK, questionOfTheDay } from '../data/question
 import { ensureFamily, familyMembers, initialsOf } from './family-helpers.js';
 import { createNotification, notifyFamily } from '../services/notifications.js';
 import { sendInviteEmail, sendMemberCredentialsEmail } from '../services/email.js';
+import {
+  MB,
+  assertFamilyStorageAvailable,
+  bytesOf,
+  bytesOfList,
+  getFamilyStorageBytes,
+  getFamilyStorageLimitMb,
+  planStorageLimitMb,
+} from '../services/storage.js';
 import { booksRouter } from './books.js';
 
 export const familyRouter = Router();
@@ -82,7 +91,8 @@ function serializeMemory(memory: any, userId: string) {
 
 function handleError(res: any, error: any, fallback = 'Something went wrong') {
   const message = error?.issues?.[0]?.message ?? error?.message ?? fallback;
-  res.status(400).json({ error: message });
+  const status = typeof error?.status === 'number' ? error.status : 400;
+  res.status(status).json({ error: message });
 }
 
 function parsePhoto(value: string) {
@@ -104,7 +114,7 @@ familyRouter.get('/overview', async (req, res) => {
     const { user, family } = ctx;
     const userId = String(user._id);
 
-    const [members, memories, lovedOnes, albums, photos, capsules, answered] = await Promise.all([
+    const [members, memories, lovedOnes, albums, photos, capsules, answered, storageUsedBytes, storageLimitMb] = await Promise.all([
       familyMembers(family),
       Memory.find({ family: family._id }).sort({ createdAt: -1 }).limit(24),
       LovedOne.countDocuments({ family: family._id }),
@@ -112,6 +122,8 @@ familyRouter.get('/overview', async (req, res) => {
       LibraryPhoto.countDocuments({ family: family._id }),
       Capsule.countDocuments({ family: family._id }),
       FamilyQuestion.countDocuments({ family: family._id, answer: { $ne: '' } }),
+      getFamilyStorageBytes(family._id),
+      getFamilyStorageLimitMb(family),
     ]);
 
     const today = questionOfTheDay(String(family._id));
@@ -121,6 +133,7 @@ familyRouter.get('/overview', async (req, res) => {
     });
 
     const myRole = family.members.find((member) => String(member.user) === userId)?.role ?? 'Member';
+    const planLimitMb = planStorageLimitMb(family.plan);
 
     res.json({
       family: {
@@ -141,6 +154,14 @@ familyRouter.get('/overview', async (req, res) => {
         photos,
         capsules,
         answers: answered,
+      },
+      storage: {
+        usedBytes: storageUsedBytes,
+        limitMb: storageLimitMb,
+        limitBytes: storageLimitMb * MB,
+        planLimitMb,
+        planLimitBytes: planLimitMb * MB,
+        customLimit: storageLimitMb > planLimitMb,
       },
       question: {
         prompt: today.prompt,
@@ -277,13 +298,15 @@ familyRouter.post('/memories', async (req, res) => {
       })
       .parse(req.body);
 
+    const photos = data.photos.map(parsePhoto);
+    await assertFamilyStorageAvailable(ctx.family, bytesOfList(photos));
     const memory = await Memory.create({
       family: ctx.family._id,
       owner: ctx.user._id,
       authorName: ctx.user.name,
       title: data.title,
       body: data.body,
-      photos: data.photos.map(parsePhoto),
+      photos,
       source: data.question ? 'question' : 'memory',
       question: data.question ?? '',
     });
@@ -467,7 +490,9 @@ familyRouter.post('/loved-ones', async (req, res) => {
     const ctx = await context(req as AuthedRequest);
     if (!ctx) return res.status(401).json({ error: 'Please log in to continue' });
     const data = lovedOneSchema.parse(req.body);
-    const entry = await LovedOne.create({ ...data, photo: data.photo ? parsePhoto(data.photo) : '', family: ctx.family._id, createdBy: ctx.user._id });
+    const photo = data.photo ? parsePhoto(data.photo) : '';
+    await assertFamilyStorageAvailable(ctx.family, bytesOf(photo));
+    const entry = await LovedOne.create({ ...data, photo, family: ctx.family._id, createdBy: ctx.user._id });
     res.status(201).json({ lovedOne: serializeLovedOne(entry) });
   } catch (error) {
     handleError(res, error, 'Could not save this person');
@@ -491,12 +516,17 @@ familyRouter.patch('/loved-ones/:id', async (req, res) => {
         whoTheyAre: z.string().max(8000).optional(),
       })
       .parse(req.body);
-    const entry = await LovedOne.findOneAndUpdate(
-      { _id: req.params.id as any, family: ctx.family._id },
-      field,
-      { new: true },
-    );
+    const entry = await LovedOne.findOne({ _id: req.params.id as any, family: ctx.family._id });
     if (!entry) return res.status(404).json({ error: 'That person was not found' });
+    let nextPhoto = field.photo;
+    if (nextPhoto !== undefined) {
+      nextPhoto = nextPhoto ? parsePhoto(nextPhoto) : '';
+      const addedBytes = Math.max(0, bytesOf(nextPhoto) - bytesOf(entry.photo));
+      await assertFamilyStorageAvailable(ctx.family, addedBytes);
+    }
+    Object.assign(entry, field);
+    if (nextPhoto !== undefined) entry.photo = nextPhoto;
+    await entry.save();
     res.json({ lovedOne: serializeLovedOne(entry) });
   } catch (error) {
     handleError(res, error, 'Could not update this person');
@@ -559,7 +589,8 @@ familyRouter.post('/albums', async (req, res) => {
         photos: photosField,
       })
       .parse(req.body);
-    const photos = data.photos.map((url, index) => ({ url: parsePhoto(url), caption: '', date: '' }));
+    const photos = data.photos.map((url) => ({ url: parsePhoto(url), caption: '', date: '' }));
+    await assertFamilyStorageAvailable(ctx.family, bytesOfList(photos));
     const album = await Album.create({
       family: ctx.family._id,
       createdBy: ctx.user._id,
@@ -581,7 +612,9 @@ familyRouter.post('/albums/:id/photos', async (req, res) => {
     const data = z.object({ photos: photosField }).parse(req.body);
     const album = await Album.findOne({ _id: req.params.id as any, family: ctx.family._id });
     if (!album) return res.status(404).json({ error: 'That album was not found' });
-    data.photos.forEach((url) => album.photos.push({ url: parsePhoto(url), caption: '', date: '' }));
+    const urls = data.photos.map(parsePhoto);
+    await assertFamilyStorageAvailable(ctx.family, bytesOfList(urls));
+    urls.forEach((url) => album.photos.push({ url, caption: '', date: '' }));
     if (!album.cover && album.photos[0]) album.cover = album.photos[0].url;
     await album.save();
     res.json({ album: serializeAlbum(album) });
@@ -682,12 +715,14 @@ familyRouter.post('/timelines/:id/events', async (req, res) => {
       .parse(req.body);
     const timeline = await Timeline.findOne({ _id: req.params.id as any, family: ctx.family._id });
     if (!timeline) return res.status(404).json({ error: 'That timeline was not found' });
+    const photo = data.photo ? parsePhoto(data.photo) : '';
+    await assertFamilyStorageAvailable(ctx.family, bytesOf(photo));
     timeline.events.push({
       title: data.title,
       date: data.date ?? '',
       place: data.place ?? '',
       description: data.description ?? '',
-      photo: data.photo ? parsePhoto(data.photo) : '',
+      photo,
     });
     await timeline.save();
     res.json({ timeline: serializeTimeline(timeline) });
@@ -757,12 +792,14 @@ familyRouter.post('/capsules', async (req, res) => {
       .parse(req.body);
     const openAt = new Date(data.openAt);
     if (Number.isNaN(openAt.getTime())) return res.status(400).json({ error: 'Choose a valid opening date' });
+    const photos = data.photos.map(parsePhoto);
+    await assertFamilyStorageAvailable(ctx.family, bytesOfList(photos));
     const capsule = await Capsule.create({
       family: ctx.family._id,
       createdBy: ctx.user._id,
       title: data.title,
       letter: data.letter ?? '',
-      photos: data.photos.map(parsePhoto),
+      photos,
       openAt,
     });
     res.status(201).json({
@@ -837,11 +874,13 @@ familyRouter.post('/library', async (req, res) => {
       })
       .parse(req.body);
     if (!data.photos.length) return res.status(400).json({ error: 'Choose at least one photo' });
+    const photos = data.photos.map(parsePhoto);
+    await assertFamilyStorageAvailable(ctx.family, bytesOfList(photos));
     const created = await LibraryPhoto.insertMany(
-      data.photos.map((photo) => ({
+      photos.map((photo) => ({
         family: ctx.family._id,
         createdBy: ctx.user._id,
-        photo: parsePhoto(photo),
+        photo,
         caption: data.caption ?? '',
         folder: data.folder?.trim() || 'Uncategorised',
       })),

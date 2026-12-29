@@ -38,6 +38,22 @@ Administrators can manage families, users and every content record: memories, lo
 albums, timelines, capsules, library photos and questions. Family ownership and member roles
 are managed from the Families and Users sections.
 
+Storage limits are managed from **Users** and **Storage**: each user row shows real storage
+usage, and the storage button lets an administrator raise a user's limit in megabytes. The
+Storage page shows per-family usage analytics, largest media files and lets admins set a family
+storage cap. The family's shared cap is the highest of the plan default (1 GB Free, 100 GB
+Premium), the family cap and any member cap. Uploads that would exceed the cap are rejected with
+a clear message.
+
+The **Operations** section of the admin panel adds:
+
+- **Payments** — Razorpay orders, paid/pending status, revenue totals and a monthly revenue chart.
+- **Memory books** — every generated book with status, rebuild, share link toggle/copy and delete.
+- **Audit log** — automatic record of every successful admin create, update, delete and support action.
+- **Support tools** (Users row) — sign in as a user (2-hour impersonation token), force logout all
+  sessions, and suspend/reactivate an account. Suspended accounts cannot sign in and active tokens
+  stop working immediately.
+
 ## Notifications and email
 
 The notification bell is backed by MongoDB and live-updates over Server-Sent Events.

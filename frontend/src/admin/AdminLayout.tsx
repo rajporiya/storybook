@@ -11,7 +11,7 @@ import {
 import { adminApi, clearAdminToken, getAdminToken, type AdminProfile } from './adminApi';
 import { AdminContext } from './context';
 import { AdminAvatar } from './components';
-import { adminNav, resourceConfigs } from './resources';
+import { adminNav, adminPageTitles, resourceConfigs } from './resources';
 import './admin.css';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -75,14 +75,17 @@ export function AdminLayout() {
     await navigate({ to: '/admin/login', replace: true });
   }, [navigate]);
 
-  const currentResource = useMemo(() => {
+  const currentSection = useMemo(() => {
     const segment = pathname.split('/').filter(Boolean)[1];
-    return segment ? resourceConfigs[segment] : null;
+    if (!segment) return null;
+    const resource = resourceConfigs[segment];
+    if (resource) return resource.label;
+    return adminPageTitles[segment] ?? null;
   }, [pathname]);
 
   useEffect(() => {
-    document.title = currentResource ? `${currentResource.label} | StoryBook Admin` : 'Dashboard | StoryBook Admin';
-  }, [currentResource]);
+    document.title = currentSection ? `${currentSection} | StoryBook Admin` : 'Dashboard | StoryBook Admin';
+  }, [currentSection]);
 
   if (status === 'loading' || !admin) {
     return (
@@ -169,7 +172,7 @@ export function AdminLayout() {
               </button>
               <span className="adm-topbar-kicker">Platform administration</span>
               <ChevronDownIcon size={14} className="adm-topbar-chevron" />
-              <span className="adm-topbar-current">{currentResource?.label ?? 'Dashboard'}</span>
+              <span className="adm-topbar-current">{currentSection ?? 'Dashboard'}</span>
             </div>
             <div className="adm-topbar-actions">
               <a className="adm-topbar-link" href="/" target="_blank" rel="noreferrer">

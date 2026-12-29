@@ -4,6 +4,10 @@ import { AdminLayout } from './admin/AdminLayout';
 import { AdminLoginPage } from './admin/AdminLoginPage';
 import { AdminOverviewPage } from './admin/AdminOverviewPage';
 import { AdminResourcePage } from './admin/AdminResourcePage';
+import { AdminPaymentsPage } from './admin/AdminPaymentsPage';
+import { AdminBooksPage } from './admin/AdminBooksPage';
+import { AdminStoragePage } from './admin/AdminStoragePage';
+import { AdminAuditPage } from './admin/AdminAuditPage';
 import { getAdminToken } from './admin/adminApi';
 import { LandingPage } from './pages/LandingPage';
 import { SignupPage } from './pages/SignupPage';
@@ -160,6 +164,30 @@ const adminIndexRoute = createRoute({
   component: AdminOverviewPage,
 });
 
+const adminPaymentsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'payments',
+  component: AdminPaymentsPage,
+});
+
+const adminBooksRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'books',
+  component: AdminBooksPage,
+});
+
+const adminStorageRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'storage',
+  component: AdminStoragePage,
+});
+
+const adminAuditRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'audit-log',
+  component: AdminAuditPage,
+});
+
 const adminResourceRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '$resource',
@@ -276,7 +304,14 @@ const routeTree = rootRoute.addChildren([
   firstMemoryRoute,
   publicBookRoute,
   adminLoginRoute,
-  adminRoute.addChildren([adminIndexRoute, adminResourceRoute]),
+  adminRoute.addChildren([
+    adminIndexRoute,
+    adminPaymentsRoute,
+    adminBooksRoute,
+    adminStorageRoute,
+    adminAuditRoute,
+    adminResourceRoute,
+  ]),
   dashboardRoute.addChildren([
     dashboardIndexRoute,
     ourFamilyRoute,

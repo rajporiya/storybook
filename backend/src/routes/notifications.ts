@@ -12,7 +12,7 @@ import { serializeNotification } from '../services/notifications.js';
 export const notificationRouter = Router();
 
 /* Server-sent events use a query token because EventSource cannot set headers. */
-notificationRouter.get('/stream', (req, res) => {
+notificationRouter.get('/stream', async (req, res) => {
   const token = String(req.query.token ?? '');
   if (!token) {
     res.status(401).json({ error: 'Please log in to continue' });
@@ -21,9 +21,15 @@ notificationRouter.get('/stream', (req, res) => {
 
   let userId = '';
   try {
-    const decoded = jwt.verify(token, env.jwtSecret) as { sub?: string };
+    const decoded = jwt.verify(token, env.jwtSecret) as { sub?: string; sessionVersion?: number };
     if (!decoded?.sub) throw new Error('Missing subject');
     userId = String(decoded.sub);
+    const user = await User.findById(userId).select('suspended sessionVersion').lean();
+    if (!user) throw new Error('Missing user');
+    if ((user as any).suspended) throw new Error('Suspended');
+    if (Number((user as any).sessionVersion ?? 0) !== Number(decoded.sessionVersion ?? 0)) {
+      throw new Error('Revoked');
+    }
   } catch {
     res.status(401).json({ error: 'Your session has expired. Please log in again.' });
     return;

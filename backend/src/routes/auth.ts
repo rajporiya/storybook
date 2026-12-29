@@ -26,6 +26,14 @@ function cacheSession(userId: unknown, token: string) {
   void redis.set(`session:${String(userId)}`, token, 'EX', 60 * 60 * 24 * 7).catch(() => {});
 }
 
+function issueToken(user: { _id: unknown; email: string; sessionVersion?: number }) {
+  return jwt.sign(
+    { sub: user._id, email: user.email, sessionVersion: Number(user.sessionVersion ?? 0) },
+    env.jwtSecret,
+    { expiresIn: env.jwtExpiresIn as any },
+  );
+}
+
 authRouter.post('/register', async (req, res) => {
   try {
     const data = registerSchema.parse(req.body);
@@ -38,7 +46,7 @@ authRouter.post('/register', async (req, res) => {
       family.name = data.familyName;
       await family.save();
     }
-    const token = jwt.sign({ sub: user._id, email: user.email }, env.jwtSecret, { expiresIn: env.jwtExpiresIn as any });
+    const token = issueToken(user);
     cacheSession(user._id, token);
     res.status(201).json({ token, user: publicUser(user), trial: getTrialStatus(user, family) });
   } catch (e: any) {
@@ -53,8 +61,14 @@ authRouter.post('/login', async (req, res) => {
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
     const ok = await bcrypt.compare(data.password, user.passwordHash);
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
+    if (user.suspended) {
+      return res.status(403).json({
+        error: 'This account has been suspended. Please contact support.',
+        code: 'ACCOUNT_SUSPENDED',
+      });
+    }
     const family = await ensureFamily(user as any);
-    const token = jwt.sign({ sub: user._id, email: user.email }, env.jwtSecret, { expiresIn: env.jwtExpiresIn as any });
+    const token = issueToken(user);
     cacheSession(user._id, token);
     res.json({ token, user: publicUser(user), trial: getTrialStatus(user, family) });
   } catch (e: any) {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import {
   ArrowRightIcon,
   CalendarIcon,
@@ -13,7 +14,7 @@ import {
   TimelineIcon,
   UsersIcon,
 } from '../dashboard/icons';
-import { adminApi, formatDate, timeAgo, type AdminOverview } from './adminApi';
+import { AdminApiError, adminApi, clearAdminToken, formatBytes, formatDate, timeAgo, type AdminOverview } from './adminApi';
 import { AdminBadge, AdminEmpty, AdminLoading, AdminPageHeader, AdminStatCard } from './components';
 import { useAdmin } from './context';
 import { resourceOrder, resourceConfigs } from './resources';
@@ -43,6 +44,7 @@ const shortDescriptions: Record<string, string> = {
 };
 
 export function AdminOverviewPage() {
+  const navigate = useNavigate();
   const { toast } = useAdmin();
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,13 +59,18 @@ export function AdminOverviewPage() {
       const payload = await adminApi<AdminOverview>('/overview');
       setOverview(payload);
     } catch (err: any) {
+      if (err instanceof AdminApiError && (err.status === 401 || err.status === 403)) {
+        clearAdminToken();
+        void navigate({ to: '/admin/login', replace: true });
+        return;
+      }
       setError(err?.message ?? 'Could not load the admin overview.');
       if (quiet) toast(err?.message ?? 'Could not refresh the overview.', 'error');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [toast]);
+  }, [navigate, toast]);
 
   useEffect(() => {
     void load();
@@ -118,7 +125,7 @@ export function AdminOverviewPage() {
         <AdminStatCard label="Families" value={overview.counts.families} hint={`${overview.plans.premium} on Premium · ${overview.plans.free} on Free`} icon={<FamilyIcon size={19} />} accent />
         <AdminStatCard label="People" value={overview.counts.users} hint="Registered family members" icon={<UsersIcon size={19} />} />
         <AdminStatCard label="Memories" value={overview.counts.memories} hint={`${overview.counts.lovedOnes} loved ones remembered`} icon={<StoriesIcon size={19} />} />
-        <AdminStatCard label="Library photos" value={overview.counts.libraryPhotos} hint={`${overview.counts.albums} albums · ${overview.counts.capsules} capsules`} icon={<PhotosIcon size={19} />} />
+        <AdminStatCard label="Library photos" value={overview.counts.libraryPhotos} hint={`${overview.counts.albums} albums · ${formatBytes(overview.storage?.usedBytes ?? 0)} stored`} icon={<PhotosIcon size={19} />} />
       </section>
 
       <section className="adm-dashboard-grid">
@@ -291,7 +298,7 @@ export function AdminOverviewPage() {
         <span className="adm-quickstrip-icon"><HeartIcon size={17} /></span>
         <div>
           <strong>Admin tip</strong>
-          <p>Deleting a family also deletes all of its content. Use the family edit screen to transfer ownership before deleting a user.</p>
+          <p>Use the storage button on any user in Users to raise their family’s shared storage limit. Deleting a family also deletes all of its content.</p>
         </div>
         <a href="/admin/families">Review families <ArrowRightIcon size={14} /></a>
       </div>

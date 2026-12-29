@@ -5,6 +5,7 @@ import { User } from '../models/User.js';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import { requireTrialAccess } from '../middleware/trial.js';
 import { ensureFamily } from './family-helpers.js';
+import { assertFamilyStorageAvailable, bytesOfList } from '../services/storage.js';
 
 export const onboardingRouter = Router();
 onboardingRouter.use(requireAuth);
@@ -30,6 +31,7 @@ onboardingRouter.post('/first-memory', requireAuth, async (req, res) => {
     if (!user) return res.status(404).json({ error: 'Account not found' });
     const family = await ensureFamily(user as any);
 
+    await assertFamilyStorageAvailable(family, bytesOfList(data.photos));
     const memory = await Memory.create({
       family: family._id,
       owner: userId,
@@ -52,7 +54,8 @@ onboardingRouter.post('/first-memory', requireAuth, async (req, res) => {
     });
   } catch (e: any) {
     const message = e?.issues?.[0]?.message ?? e?.message ?? 'Could not save your memory';
-    res.status(400).json({ error: message });
+    const status = typeof e?.status === 'number' ? e.status : 400;
+    res.status(status).json({ error: message });
   }
 });
 

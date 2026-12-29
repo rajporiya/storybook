@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { ChevronDownIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from '../dashboard/icons';
+import { ChevronDownIcon, LibraryIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon, UsersIcon } from '../dashboard/icons';
+import { setToken } from '../dashboard/api';
 import {
   AdminApiError,
   adminApi,
   clearAdminToken,
+  formatBytes,
   formatDate,
+  formatLimitMb,
   type AdminListResponse,
   type AdminRecord,
 } from './adminApi';
@@ -18,6 +21,7 @@ import {
   AdminModal,
   AdminPageHeader,
 } from './components';
+
 import { useAdmin } from './context';
 import {
   resourceConfigs,
@@ -54,7 +58,7 @@ function tableValue(config: AdminResourceConfig, item: AdminRecord, key: string)
   const column = config.columns.find((entry) => entry.key === key);
   if (column?.render) return column.render(item);
   const value = item[key];
-  if (value === null || value === undefined || value === '') return <span className="adm-muted">—</span>;
+  if (value === null || value === undefined || value === '') return <span className="adm-muted">â€”</span>;
   if (key.toLowerCase().endsWith('at')) return formatDate(value);
   return String(value);
 }
@@ -151,6 +155,13 @@ export function AdminResourcePage() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [storageTarget, setStorageTarget] = useState<AdminRecord | null>(null);
+  const [storageInput, setStorageInput] = useState('');
+  const [storageError, setStorageError] = useState('');
+  const [storageSaving, setStorageSaving] = useState(false);
+  const [supportTarget, setSupportTarget] = useState<AdminRecord | null>(null);
+  const [supportBusy, setSupportBusy] = useState('');
+  const [supportError, setSupportError] = useState('');
 
   const options = useMemo(() => ({ families, users }), [families, users]);
 
@@ -179,7 +190,7 @@ export function AdminResourcePage() {
         ]);
         setItems(list.items);
         setFamilies(familyList.items.map((item) => ({ value: item.id, label: item.name })));
-        setUsers(userList.items.map((item) => ({ value: item.id, label: `${item.name} — ${item.email}` })));
+        setUsers(userList.items.map((item) => ({ value: item.id, label: `${item.name} â€” ${item.email}` })));
       } catch (err: any) {
         if (authError(err)) return;
         setError(err?.message ?? `Could not load ${config.label.toLowerCase()}.`);
@@ -201,6 +212,11 @@ export function AdminResourcePage() {
     setFormOpen(false);
     setEditing(null);
     setDeleteTarget(null);
+    setStorageTarget(null);
+    setStorageError('');
+    setSupportTarget(null);
+    setSupportError('');
+    setSupportBusy('');
   }, [resourceKey]);
 
   const openCreate = useCallback(() => {
@@ -265,6 +281,14 @@ export function AdminResourcePage() {
           next = value ? new Date(String(value)).toISOString() : '';
         } else if (field.type === 'checkbox') {
           next = Boolean(value);
+        } else if (field.type === 'number') {
+          if (value === '' || value === null || value === undefined) {
+            next = field.nullable ? null : 0;
+          } else {
+            const parsed = Number(value);
+            if (!Number.isFinite(parsed) || parsed < 0) throw new Error(`${field.label} must be a positive number.`);
+            next = Math.round(parsed);
+          }
         } else if (field.type === 'select' && field.nullable && (value === '' || value === undefined)) {
           next = null;
         }
@@ -293,6 +317,121 @@ export function AdminResourcePage() {
     }
   };
 
+  const openStorage = (item: AdminRecord) => {
+    setStorageTarget(item);
+    setStorageInput(item.storageLimitMb != null ? String(item.storageLimitMb) : '');
+    setStorageError('');
+  };
+
+  const bumpStorage = (deltaMb: number) => {
+    if (!storageTarget) return;
+    const typed = Number(storageInput);
+    const base =
+      storageInput.trim() !== '' && Number.isFinite(typed) && typed > 0
+        ? typed
+        : Number(storageTarget.effectiveStorageLimitMb ?? storageTarget.planStorageLimitMb ?? 1024);
+    setStorageInput(String(Math.max(1, Math.round(base + deltaMb))));
+    setStorageError('');
+  };
+
+  const saveStorage = async () => {
+    if (!storageTarget) return;
+    setStorageError('');
+    const raw = storageInput.trim();
+    let storageLimitMb: number | null = null;
+    if (raw !== '') {
+      const parsed = Number(raw);
+      const minimum = Math.max(1, Number(storageTarget.planStorageLimitMb ?? 1024));
+      if (!Number.isFinite(parsed) || parsed < minimum) {
+        setStorageError(
+          `Enter at least ${formatLimitMb(minimum)}, or leave empty to use the plan default.`,
+        );
+        return;
+      }
+      storageLimitMb = Math.round(parsed);
+    }
+    setStorageSaving(true);
+    try {
+      await adminApi(`/users/${storageTarget.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ storageLimitMb }),
+      });
+      setStorageTarget(null);
+      toast(
+        storageLimitMb
+          ? `Storage limit set to ${formatLimitMb(storageLimitMb)}`
+          : 'Storage limit reset to the plan default',
+      );
+      await load(true);
+    } catch (err: any) {
+      if (authError(err)) return;
+      setStorageError(err?.message ?? 'Could not update the storage limit.');
+    } finally {
+      setStorageSaving(false);
+    }
+  };
+
+  const openSupport = (item: AdminRecord) => {
+    setSupportTarget(item);
+    setSupportError('');
+    setSupportBusy('');
+  };
+
+  const impersonate = async () => {
+    if (!supportTarget || supportBusy) return;
+    setSupportError('');
+    setSupportBusy('impersonate');
+    try {
+      const payload = await adminApi<{ token: string; user: { id: string; name: string; email: string } }>(
+        `/users/${supportTarget.id}/impersonate`,
+        { method: 'POST' },
+      );
+      setToken(payload.token);
+      window.location.assign('/dashboard/our-family');
+    } catch (err: any) {
+      if (authError(err)) return;
+      setSupportError(err?.message ?? 'Could not start the support session.');
+      setSupportBusy('');
+    }
+  };
+
+  const forceLogout = async () => {
+    if (!supportTarget || supportBusy) return;
+    setSupportError('');
+    setSupportBusy('force-logout');
+    try {
+      await adminApi(`/users/${supportTarget.id}/force-logout`, { method: 'POST' });
+      toast('All sessions for that user have been signed out');
+      await load(true);
+    } catch (err: any) {
+      if (authError(err)) return;
+      setSupportError(err?.message ?? 'Could not sign out that user.');
+    } finally {
+      setSupportBusy('');
+    }
+  };
+
+  const toggleSuspend = async () => {
+    if (!supportTarget || supportBusy) return;
+    const nextSuspended = !supportTarget.suspended;
+    setSupportError('');
+    setSupportBusy('suspend');
+    try {
+      await adminApi(`/users/${supportTarget.id}/suspend`, {
+        method: 'POST',
+        body: JSON.stringify({ suspended: nextSuspended }),
+      });
+      setSupportTarget((current) => (current ? { ...current, suspended: nextSuspended } : current));
+      toast(nextSuspended ? 'Account suspended and sessions revoked' : 'Account reactivated');
+      await load(true);
+    } catch (err: any) {
+      if (authError(err)) return;
+      setSupportError(err?.message ?? 'Could not update the account status.');
+    } finally {
+      setSupportBusy('');
+    }
+  };
+
   const remove = async () => {
     if (!config || !deleteTarget) return;
     setDeleting(true);
@@ -300,7 +439,7 @@ export function AdminResourcePage() {
       await adminApi(`/${config.key}/${deleteTarget.id}`, { method: 'DELETE' });
       const deletedLabel = deleteTarget[config.labelKey];
       setDeleteTarget(null);
-      toast(`${deletedLabel ? `“${deletedLabel}” ` : ''}${config.singular} deleted`);
+      toast(`${deletedLabel ? `â€œ${deletedLabel}â€ ` : ''}${config.singular} deleted`);
       await load(true);
     } catch (err: any) {
       if (authError(err)) return;
@@ -349,7 +488,7 @@ export function AdminResourcePage() {
   return (
     <>
       <AdminPageHeader
-        eyebrow="Admin · Records"
+        eyebrow="Admin Â· Records"
         title={config.label}
         description={config.description}
         actions={
@@ -370,7 +509,7 @@ export function AdminResourcePage() {
               <SearchIcon size={17} className="adm-search-icon" />
               <input
                 className="adm-search"
-                placeholder={`Search ${config.label.toLowerCase()}…`}
+                placeholder={`Search ${config.label.toLowerCase()}â€¦`}
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -403,7 +542,7 @@ export function AdminResourcePage() {
         </div>
 
         {loading ? (
-          <AdminLoading label={`Loading ${config.label.toLowerCase()}…`} />
+          <AdminLoading label={`Loading ${config.label.toLowerCase()}â€¦`} />
         ) : error ? (
           <AdminEmpty
             icon={<SearchIcon size={22} />}
@@ -453,6 +592,28 @@ export function AdminResourcePage() {
                     ))}
                     <td className="is-right">
                       <div className="adm-table-actions">
+                        {config.key === 'users' ? (
+                          <>
+                            <button
+                              type="button"
+                              className="adm-icon-button"
+                              onClick={() => openSupport(item)}
+                              aria-label="Support tools"
+                              title="Support tools"
+                            >
+                              <UsersIcon size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className="adm-icon-button"
+                              onClick={() => openStorage(item)}
+                              aria-label="Increase storage limit"
+                              title="Increase storage limit"
+                            >
+                              <LibraryIcon size={16} />
+                            </button>
+                          </>
+                        ) : null}
                         <button type="button" className="adm-icon-button" onClick={() => openEdit(item)} aria-label={`Edit ${config.singular}`}>
                           <PencilIcon size={16} />
                         </button>
@@ -470,7 +631,7 @@ export function AdminResourcePage() {
 
         {!loading && !error && filtered.length > 0 ? (
           <div className="adm-table-footer">
-            <span>Showing {from}–{to} of {filtered.length}</span>
+            <span>Showing {from}â€“{to} of {filtered.length}</span>
             <div className="adm-pager">
               <button type="button" className="adm-pager-button" disabled={currentPage <= 1} onClick={() => setPage(Math.max(1, currentPage - 1))}>
                 Previous
@@ -487,7 +648,7 @@ export function AdminResourcePage() {
       <AdminModal
         open={formOpen}
         title={`${editing ? 'Edit' : 'Create'} ${config.singular}`}
-        subtitle={editing ? `Update “${String(editing[config.labelKey] ?? config.singular)}”.` : `Add a new ${config.singular} to the platform.`}
+        subtitle={editing ? `Update â€œ${String(editing[config.labelKey] ?? config.singular)}â€.` : `Add a new ${config.singular} to the platform.`}
         onClose={() => {
           if (!saving) setFormOpen(false);
         }}
@@ -499,7 +660,7 @@ export function AdminResourcePage() {
               Cancel
             </button>
             <button type="submit" form="adm-resource-form" className="adm-button adm-button-primary" disabled={saving}>
-              {saving ? 'Saving…' : editing ? 'Save changes' : `Create ${config.singular}`}
+              {saving ? 'Savingâ€¦' : editing ? 'Save changes' : `Create ${config.singular}`}
             </button>
           </>
         }
@@ -526,7 +687,7 @@ export function AdminResourcePage() {
         title={`Delete ${config.singular}?`}
         message={
           deleteTarget
-            ? `You are about to delete “${String(deleteTarget[config.labelKey] ?? config.singular)}”. ${config.deleteWarning}`
+            ? `You are about to delete â€œ${String(deleteTarget[config.labelKey] ?? config.singular)}â€. ${config.deleteWarning}`
             : config.deleteWarning
         }
         busy={deleting}
@@ -535,6 +696,180 @@ export function AdminResourcePage() {
         }}
         onConfirm={() => void remove()}
       />
+
+      <AdminModal
+        open={Boolean(storageTarget)}
+        title="Increase storage limit"
+        subtitle={
+          storageTarget
+            ? `Adjust the storage limit for ${storageTarget.name} (${storageTarget.email}).`
+            : undefined
+        }
+        onClose={() => {
+          if (!storageSaving) setStorageTarget(null);
+        }}
+        busy={storageSaving}
+        footer={
+          <>
+            <button
+              type="button"
+              className="adm-button adm-button-ghost"
+              onClick={() => setStorageTarget(null)}
+              disabled={storageSaving}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="adm-button adm-button-primary"
+              onClick={() => void saveStorage()}
+              disabled={storageSaving}
+            >
+              {storageSaving ? 'Savingâ€¦' : 'Save storage limit'}
+            </button>
+          </>
+        }
+      >
+        {storageTarget ? (
+          <div className="adm-storage-modal">
+            {storageError ? <AdminErrorBanner message={storageError} /> : null}
+            <div className="adm-storage-summary">
+              <div>
+                <span>Plan default</span>
+                <strong>{formatLimitMb(Number(storageTarget.planStorageLimitMb ?? 1024))}</strong>
+              </div>
+              <div>
+                <span>Current limit</span>
+                <strong>{formatLimitMb(Number(storageTarget.effectiveStorageLimitMb ?? 0))}</strong>
+              </div>
+              <div>
+                <span>Userâ€™s content</span>
+                <strong>{formatBytes(Number(storageTarget.storageUsedBytes ?? 0))}</strong>
+              </div>
+              <div>
+                <span>Family total</span>
+                <strong>{formatBytes(Number(storageTarget.familyStorageUsedBytes ?? 0))}</strong>
+              </div>
+            </div>
+            <div className="adm-storage-quick">
+              <button type="button" className="adm-button adm-button-ghost" onClick={() => bumpStorage(1024)}>
+                +1 GB
+              </button>
+              <button type="button" className="adm-button adm-button-ghost" onClick={() => bumpStorage(5120)}>
+                +5 GB
+              </button>
+              <button type="button" className="adm-button adm-button-ghost" onClick={() => bumpStorage(10240)}>
+                +10 GB
+              </button>
+              <button
+                type="button"
+                className="adm-button adm-button-ghost"
+                onClick={() => {
+                  setStorageInput('');
+                  setStorageError('');
+                }}
+              >
+                Reset to plan default
+              </button>
+            </div>
+            <label className="adm-field">
+              <span className="adm-label">New storage limit (MB)</span>
+              <input
+                className="adm-input"
+                type="number"
+                min={1}
+                step={1}
+                placeholder={`Plan default Â· ${formatLimitMb(Number(storageTarget.planStorageLimitMb ?? 1024))}`}
+                value={storageInput}
+                onChange={(event) => setStorageInput(event.target.value)}
+              />
+              <span className="adm-help">
+                Leave empty to reset this user to their planâ€™s default limit. The familyâ€™s shared storage cap is the
+                highest limit among its members.
+              </span>
+            </label>
+          </div>
+        ) : null}
+      </AdminModal>
+
+      <AdminModal
+        open={Boolean(supportTarget)}
+        title="Support tools"
+        subtitle={supportTarget ? `${supportTarget.name} Â· ${supportTarget.email}` : undefined}
+        onClose={() => {
+          if (!supportBusy) setSupportTarget(null);
+        }}
+        busy={Boolean(supportBusy)}
+        footer={
+          <button type="button" className="adm-button adm-button-ghost" onClick={() => setSupportTarget(null)} disabled={Boolean(supportBusy)}>
+            Close
+          </button>
+        }
+      >
+        {supportTarget ? (
+          <div className="adm-support">
+            {supportError ? <AdminErrorBanner message={supportError} /> : null}
+            <div className="adm-support-status">
+              <AdminBadge tone={supportTarget.suspended ? 'danger' : 'success'}>
+                {supportTarget.suspended ? 'Suspended' : 'Active'}
+              </AdminBadge>
+              <span>{supportTarget.familyName}{supportTarget.familyId ? ` Â· ${supportTarget.familyRole}` : ''}</span>
+              {supportTarget.suspended && supportTarget.suspendedAt ? (
+                <span>Suspended {formatDate(supportTarget.suspendedAt)}</span>
+              ) : null}
+            </div>
+            <div className="adm-support-grid">
+              <article className="adm-support-card">
+                <strong>Sign in as user</strong>
+                <p>Open StoryBook as {supportTarget.name} for support. Your admin session stays saved in this browser.</p>
+                <button
+                  type="button"
+                  className="adm-button adm-button-primary"
+                  disabled={Boolean(supportBusy) || Boolean(supportTarget.suspended)}
+                  onClick={() => void impersonate()}
+                >
+                  {supportBusy === 'impersonate' ? 'Openingâ€¦' : 'Open user dashboard'}
+                </button>
+                {supportTarget.suspended ? (
+                  <span className="adm-help">Reactivate the account to sign in as them.</span>
+                ) : null}
+              </article>
+              <article className="adm-support-card">
+                <strong>Force logout</strong>
+                <p>Sign this user out of every device immediately by revoking all current sessions.</p>
+                <button
+                  type="button"
+                  className="adm-button adm-button-ghost"
+                  disabled={Boolean(supportBusy)}
+                  onClick={() => void forceLogout()}
+                >
+                  {supportBusy === 'force-logout' ? 'Signing outâ€¦' : 'Sign out all sessions'}
+                </button>
+              </article>
+              <article className="adm-support-card">
+                <strong>{supportTarget.suspended ? 'Reactivate account' : 'Suspend account'}</strong>
+                <p>
+                  {supportTarget.suspended
+                    ? 'Restore access so this user can log in and use StoryBook again.'
+                    : 'Block sign-in and end active sessions. Family content stays intact.'}
+                </p>
+                <button
+                  type="button"
+                  className={`adm-button ${supportTarget.suspended ? 'adm-button-primary' : 'adm-button-danger-solid'}`}
+                  disabled={Boolean(supportBusy)}
+                  onClick={() => void toggleSuspend()}
+                >
+                  {supportBusy === 'suspend'
+                    ? 'Updatingâ€¦'
+                    : supportTarget.suspended
+                      ? 'Reactivate account'
+                      : 'Suspend account'}
+                </button>
+              </article>
+            </div>
+          </div>
+        ) : null}
+      </AdminModal>
     </>
   );
 }

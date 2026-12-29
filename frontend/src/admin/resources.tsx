@@ -1,18 +1,21 @@
 import type { ReactNode } from 'react';
 import {
+  BookIcon,
   CapsuleIcon,
+  CreditCardIcon,
   FamilyIcon,
   HeartIcon,
   HomeIcon,
   LibraryIcon,
   PhotosIcon,
   QuestionIcon,
+  ShieldIcon,
   StoriesIcon,
   TimelineIcon,
   UsersIcon,
 } from '../dashboard/icons';
 import { AdminBadge, AdminPerson } from './components';
-import { formatDate, formatDateTime, type AdminRecord } from './adminApi';
+import { formatBytes, formatDate, formatDateTime, formatLimitMb, type AdminRecord } from './adminApi';
 
 export type AdminOption = { value: string; label: string };
 
@@ -28,6 +31,7 @@ export type AdminFieldType =
   | 'textarea'
   | 'select'
   | 'checkbox'
+  | 'number'
   | 'datetime'
   | 'lines'
   | 'json';
@@ -99,6 +103,27 @@ function excerpt(value: string, max = 88) {
   return value.length > max ? `${value.slice(0, max).trim()}…` : value;
 }
 
+function StorageCell({ item }: { item: AdminRecord }) {
+  const usedBytes = Number(item.storageUsedBytes ?? 0);
+  const limitMb = Math.max(1, Number(item.effectiveStorageLimitMb ?? item.planStorageLimitMb ?? 1024));
+  const limitBytes = limitMb * 1024 * 1024;
+  const percent = Math.max(0, Math.min(100, (usedBytes / limitBytes) * 100));
+  const planLimitMb = Number(item.planStorageLimitMb ?? 0);
+  const raised = planLimitMb > 0 && limitMb > planLimitMb;
+  return (
+    <span className="adm-storage" title={`Personal content ${formatBytes(usedBytes)} · Family total ${formatBytes(Number(item.familyStorageUsedBytes ?? usedBytes))}`}>
+      <span className="adm-storage-top">
+        <strong>{formatBytes(usedBytes)}</strong>
+        <span>of {formatLimitMb(limitMb)}</span>
+        {raised ? <AdminBadge tone="accent">Raised</AdminBadge> : null}
+      </span>
+      <span className="adm-storage-track" aria-hidden="true">
+        <span style={{ width: `${percent > 0 ? Math.max(3, percent) : 0}%` }} />
+      </span>
+    </span>
+  );
+}
+
 export const resourceConfigs: Record<string, AdminResourceConfig> = {
   families: {
     key: 'families',
@@ -114,6 +139,14 @@ export const resourceConfigs: Record<string, AdminResourceConfig> = {
     fields: [
       { name: 'name', label: 'Family name', required: true, placeholder: 'The Dwarka Family' },
       { name: 'plan', label: 'Plan', type: 'select', options: () => [{ value: 'free', label: 'Free' }, { value: 'premium', label: 'Premium' }] },
+      {
+        name: 'storageLimitMb',
+        label: 'Family storage limit (MB)',
+        type: 'number',
+        nullable: true,
+        placeholder: 'Plan default',
+        hint: 'Optional shared storage cap in MB. Leave empty for the plan default (1,024 MB Free / 102,400 MB Premium).',
+      },
       {
         name: 'inviteCode',
         label: 'Invite code',
@@ -141,6 +174,7 @@ export const resourceConfigs: Record<string, AdminResourceConfig> = {
     defaults: (context) => ({
       name: '',
       plan: 'free',
+      storageLimitMb: '',
       inviteCode: '',
       ownerId: context.users[0]?.value ?? '',
     }),
@@ -180,6 +214,14 @@ export const resourceConfigs: Record<string, AdminResourceConfig> = {
         ],
         hint: 'To demote an owner, transfer ownership from the Families section first.',
       },
+      {
+        name: 'storageLimitMb',
+        label: 'Storage limit (MB)',
+        type: 'number',
+        nullable: true,
+        placeholder: 'Plan default',
+        hint: 'Leave empty for the plan default (1,024 MB Free / 102,400 MB Premium). Raising this raises the shared storage limit for the user’s family.',
+      },
       { name: 'onboardingCompleted', label: 'Onboarding complete', type: 'checkbox', full: true },
     ],
     columns: [
@@ -194,12 +236,16 @@ export const resourceConfigs: Record<string, AdminResourceConfig> = {
       {
         key: 'onboardingCompleted',
         label: 'Status',
-        render: (item) => (
-          <AdminBadge tone={item.onboardingCompleted ? 'success' : 'warning'}>
-            {item.onboardingCompleted ? 'Active' : 'Onboarding'}
-          </AdminBadge>
-        ),
+        render: (item) =>
+          item.suspended ? (
+            <AdminBadge tone="danger">Suspended</AdminBadge>
+          ) : (
+            <AdminBadge tone={item.onboardingCompleted ? 'success' : 'warning'}>
+              {item.onboardingCompleted ? 'Active' : 'Onboarding'}
+            </AdminBadge>
+          ),
       },
+      { key: 'storageUsedBytes', label: 'Storage', render: (item) => <StorageCell item={item} /> },
       { key: 'createdAt', label: 'Joined', render: (item) => formatDate(item.createdAt) },
     ],
     defaults: () => ({
@@ -208,6 +254,7 @@ export const resourceConfigs: Record<string, AdminResourceConfig> = {
       password: '',
       familyId: '',
       familyRole: 'Member',
+      storageLimitMb: '',
       onboardingCompleted: false,
     }),
   },
@@ -601,4 +648,20 @@ export const adminNav = [
       { key: 'questions', label: 'Questions', icon: QuestionIcon },
     ],
   },
+  {
+    section: 'Operations',
+    items: [
+      { key: 'payments', label: 'Payments', icon: CreditCardIcon },
+      { key: 'books', label: 'Memory books', icon: BookIcon },
+      { key: 'storage', label: 'Storage', icon: LibraryIcon },
+      { key: 'audit-log', label: 'Audit log', icon: ShieldIcon },
+    ],
+  },
 ];
+
+export const adminPageTitles: Record<string, string> = {
+  payments: 'Payments',
+  books: 'Memory books',
+  storage: 'Storage',
+  'audit-log': 'Audit log',
+};

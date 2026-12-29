@@ -2101,6 +2101,247 @@
 }
 
 /* =================================================================
+   Storage usage and limit controls
+   ================================================================= */
+
+.adm-storage {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 132px;
+}
+
+.adm-storage-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  color: var(--adm-muted);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.adm-storage-top strong {
+  color: var(--adm-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.adm-storage-top .adm-badge {
+  padding: 2px 6px;
+  font-size: 8px;
+}
+
+.adm-storage-track {
+  display: block;
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--adm-line-soft);
+}
+
+.adm-storage-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--adm-accent), #818cf8);
+}
+
+.adm-storage-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adm-storage-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.adm-storage-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 11px;
+  border: 1px solid var(--adm-line);
+  border-radius: 10px;
+  background: var(--adm-surface);
+}
+
+.adm-storage-summary span {
+  color: var(--adm-muted);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.adm-storage-summary strong {
+  color: var(--adm-ink);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.adm-storage-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.adm-storage-quick .adm-button {
+  min-height: 34px;
+  padding: 6px 11px;
+  font-size: 11.5px;
+}
+
+/* =================================================================
+   Operations pages: payments, books, storage, audit, support
+   ================================================================= */
+
+.adm-payments-chart-panel {
+  margin-bottom: 18px;
+}
+
+.adm-chart-bar.is-revenue {
+  background: #4f46e5;
+}
+
+.adm-table-panel + .adm-bottom-grid {
+  margin-top: 18px;
+}
+
+.adm-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: -0.02em;
+}
+
+.adm-storage-wide {
+  min-width: 150px;
+}
+
+.adm-compact-button {
+  min-height: 28px;
+  padding: 4px 9px;
+  font-size: 10.5px;
+}
+
+/* Memory books */
+
+.adm-books-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.adm-books-actions .adm-button {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+}
+
+.adm-book-error {
+  max-width: 220px;
+  overflow: hidden;
+  color: #b91c1c;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-book-share {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.adm-book-share-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-mini-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--adm-accent-strong);
+  font-size: 10.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* Audit log */
+
+.adm-audit-details {
+  display: inline-block;
+  max-width: 340px;
+  line-height: 1.5;
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* Support tools */
+
+.adm-support {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adm-support-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--adm-muted);
+  font-size: 12px;
+}
+
+.adm-support-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.adm-support-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: var(--adm-surface);
+}
+
+.adm-support-card strong {
+  color: var(--adm-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.adm-support-card p {
+  flex: 1;
+  color: var(--adm-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.adm-support-card .adm-button {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+/* =================================================================
    Responsive
    ================================================================= */
 
@@ -2191,6 +2432,14 @@
   }
 
   .adm-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-storage-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adm-support-grid {
     grid-template-columns: 1fr;
   }
 

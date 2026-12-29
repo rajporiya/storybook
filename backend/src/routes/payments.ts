@@ -36,10 +36,12 @@ function publicUser(user: { _id: unknown; name: string; email: string; onboardin
 }
 
 /** Same JWT + Redis session strategy as the regular auth routes. */
-function issueSession(user: { _id: unknown; email: string }): string {
-  const token = jwt.sign({ sub: user._id, email: user.email }, env.jwtSecret, {
-    expiresIn: env.jwtExpiresIn as any,
-  });
+function issueSession(user: { _id: unknown; email: string; sessionVersion?: number }): string {
+  const token = jwt.sign(
+    { sub: user._id, email: user.email, sessionVersion: Number(user.sessionVersion ?? 0) },
+    env.jwtSecret,
+    { expiresIn: env.jwtExpiresIn as any },
+  );
   if (redis.status === 'ready') {
     void redis.set(`session:${String(user._id)}`, token, 'EX', 60 * 60 * 24 * 7).catch(() => {});
   }
@@ -87,10 +89,15 @@ async function resolveUser(req: Request): Promise<{ user: IUser | null; hadToken
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer ')) return { user: null, hadToken: false };
   try {
-    const decoded = jwt.verify(header.slice(7), env.jwtSecret) as { sub?: string };
+    const decoded = jwt.verify(header.slice(7), env.jwtSecret) as { sub?: string; sessionVersion?: number };
     if (!decoded?.sub) return { user: null, hadToken: true };
     const user = await User.findById(decoded.sub);
-    return { user: user ?? null, hadToken: true };
+    if (!user) return { user: null, hadToken: true };
+    if (user.suspended) return { user: null, hadToken: true };
+    if (Number(user.sessionVersion ?? 0) !== Number(decoded.sessionVersion ?? 0)) {
+      return { user: null, hadToken: true };
+    }
+    return { user, hadToken: true };
   } catch {
     return { user: null, hadToken: true };
   }
@@ -278,6 +285,8 @@ paymentsRouter.post('/verify', async (req, res) => {
     record.paymentId = data.razorpay_payment_id;
     record.paidAt = new Date();
     record.pending = null;
+    if (!record.userId) record.userId = user._id as any;
+    if (!record.familyId) record.familyId = family._id as any;
     await record.save();
 
     const token = issueSession(user);

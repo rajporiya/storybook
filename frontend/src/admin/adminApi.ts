@@ -71,6 +71,7 @@ export type AdminOverview = {
     questions: number;
     answeredQuestions: number;
   };
+  storage: { usedBytes: number };
   plans: { free: number; premium: number };
   growth: { label: string; users: number; families: number; memories: number }[];
   recentFamilies: AdminRecord[];
@@ -101,6 +102,47 @@ export function formatDate(value?: string | null, withTime = false) {
 
 export function formatDateTime(value?: string | null) {
   return formatDate(value, true);
+}
+
+export function formatBytes(bytes: number) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+  if (bytes >= 1024 ** 4) {
+    const tb = bytes / 1024 ** 4;
+    return `${Number.isInteger(tb) ? tb : tb.toFixed(2)} TB`;
+  }
+  if (bytes >= 1024 ** 3) {
+    const gb = bytes / 1024 ** 3;
+    return `${gb >= 100 ? Math.round(gb) : gb.toFixed(gb >= 10 ? 1 : 2)} GB`;
+  }
+  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(bytes >= 10 * 1024 ** 2 ? 0 : 1)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${Math.round(bytes)} B`;
+}
+
+export function formatLimitMb(mb: number) {
+  if (!Number.isFinite(mb) || mb <= 0) return '0 MB';
+  if (mb >= 1024 * 1024) {
+    const tb = mb / (1024 * 1024);
+    return `${Number.isInteger(tb) ? tb : tb.toFixed(2)} TB`;
+  }
+  if (mb >= 1024) {
+    const gb = mb / 1024;
+    return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB`;
+  }
+  return `${Math.round(mb)} MB`;
+}
+
+export function formatMoney(amountSmallestUnit: number, currency = 'INR') {
+  const amount = (Number(amountSmallestUnit) || 0) / 100;
+  try {
+    return amount.toLocaleString(currency === 'INR' ? 'en-IN' : undefined, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
+    });
+  } catch {
+    return `${currency} ${amount.toFixed(2)}`;
+  }
 }
 
 export function timeAgo(value?: string | null) {

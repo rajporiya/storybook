@@ -120,16 +120,50 @@ export type TrialStatus = {
   daysLeft: number;
 };
 
+export type StorageSummary = {
+  usedBytes: number;
+  limitMb: number;
+  limitBytes: number;
+  planLimitMb: number;
+  planLimitBytes: number;
+  customLimit: boolean;
+};
+
 export type Overview = {
   family: Family;
   me: { id: string; name: string; email: string; initials: string };
   members: Member[];
   relations: Record<string, string>;
   stats: { memories: number; lovedOnes: number; albums: number; photos: number; capsules: number; answers: number };
+  storage: StorageSummary;
   question: { prompt: string; chapter: string; answered: boolean };
   latest: Memory[];
   trial?: TrialStatus;
 };
+
+export function formatStorageBytes(bytes: number) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+  if (bytes >= 1024 ** 3) {
+    const gb = bytes / 1024 ** 3;
+    return `${gb >= 100 ? Math.round(gb) : gb.toFixed(gb >= 10 ? 1 : 2)} GB`;
+  }
+  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(bytes >= 10 * 1024 ** 2 ? 0 : 1)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${Math.round(bytes)} B`;
+}
+
+export function formatStorageLimitMb(mb: number) {
+  if (!Number.isFinite(mb) || mb <= 0) return '0 MB';
+  if (mb >= 1024 * 1024) {
+    const tb = mb / (1024 * 1024);
+    return `${Number.isInteger(tb) ? tb : tb.toFixed(2)} TB`;
+  }
+  if (mb >= 1024) {
+    const gb = mb / 1024;
+    return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB`;
+  }
+  return `${Math.round(mb)} MB`;
+}
 
 export type LovedOne = {
   id: string;

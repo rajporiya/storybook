@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api } from '../../dashboard/api';
+import { api, formatStorageBytes, formatStorageLimitMb } from '../../dashboard/api';
 import { useDashboard } from '../../dashboard/context';
 import { Avatar, Field, PageHeader, Toggle } from '../../dashboard/components';
 import { CheckIcon, FamilyIcon, LockIcon, LogoutIcon, SparkleIcon } from '../../dashboard/icons';
@@ -102,6 +102,14 @@ export function SettingsPage() {
 
   if (!overview) return null;
 
+  const storage = overview.storage;
+  const storagePercent = storage.limitBytes > 0 ? Math.min(100, (storage.usedBytes / storage.limitBytes) * 100) : 0;
+  const storageLimitLabel = formatStorageLimitMb(storage.limitMb);
+  const storageBenefit =
+    overview.family.plan === 'premium'
+      ? 'files up to 500 MB and 10% off printed keepsakes'
+      : 'files up to 20 MB, and unlimited albums, timelines, capsules and loved ones';
+
   return (
     <div className="dash-page">
       <PageHeader
@@ -185,18 +193,24 @@ export function SettingsPage() {
           <section className="settings-plan-card">
             <span className="dash-eyebrow"><span className="dash-dot dash-dot-mint" />Your plan</span>
             <h2>{overview.family.plan === 'premium' ? 'Premium' : 'Free'}</h2>
-            <p>
-              {overview.family.plan === 'premium'
-                ? '100 GB shared by the whole family, files up to 500 MB, and 10% off printed keepsakes.'
-                : '1 GB shared by the whole family, files up to 20 MB, and unlimited albums, timelines, capsules and loved ones.'}
-            </p>
-            <div className="settings-plan-meter">
-              <span style={{ width: `${Math.min(96, 8 + overview.stats.memories * 4 + overview.stats.photos * 2)}%` }} />
+            <p>{`${storageLimitLabel} shared by the whole family, ${storageBenefit}.`}</p>
+            <div
+              className="settings-plan-meter"
+              role="progressbar"
+              aria-label="Family storage used"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(storagePercent)}
+            >
+              <span style={{ width: `${Math.max(storagePercent > 0 ? 2 : 0, storagePercent)}%` }} />
             </div>
             <div className="settings-plan-labels">
-              <span>Family library</span>
-              <span>{overview.family.plan === 'premium' ? '100 GB' : '1 GB'}</span>
+              <span>{formatStorageBytes(storage.usedBytes)} used</span>
+              <span>{storageLimitLabel}</span>
             </div>
+            {storage.customLimit ? (
+              <p className="settings-plan-note">An administrator increased your family’s storage limit.</p>
+            ) : null}
             <a
               className="dash-button dash-button-ghost settings-plan-button"
               href={overview.family.plan === 'premium' ? '/pricing' : '/checkout'}
