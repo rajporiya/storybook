@@ -46,7 +46,10 @@ export function MemoryBookPage() {
   const [groupBy, setGroupBy] = useState<BookGroupBy>('year');
   const [includeQuestions, setIncludeQuestions] = useState(true);
   const [includeLovedOnes, setIncludeLovedOnes] = useState(true);
+  const [includeVoice, setIncludeVoice] = useState(true);
   const [useAi, setUseAi] = useState(true);
+  const [qrModal, setQrModal] = useState<{ book: MemoryBook; qr: string; url: string } | null>(null);
+  const [qrBusy, setQrBusy] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -80,6 +83,7 @@ export function MemoryBookPage() {
     setGroupBy('year');
     setIncludeQuestions(true);
     setIncludeLovedOnes(true);
+    setIncludeVoice(true);
     setUseAi(true);
     setFormOpen(true);
   };
@@ -97,6 +101,7 @@ export function MemoryBookPage() {
           groupBy,
           includeQuestions,
           includeLovedOnes,
+          includeVoice,
           useAi,
         }),
       });
@@ -117,6 +122,19 @@ export function MemoryBookPage() {
       toast('Share link copied');
     } catch {
       window.prompt('Copy this link', url);
+    }
+  };
+
+  const showQr = async (book: MemoryBook) => {
+    if (qrBusy) return;
+    setQrBusy(book.id);
+    try {
+      const payload = await api<{ qr: string; url: string }>(`/family/books/${book.id}/qr`);
+      setQrModal({ book, qr: payload.qr, url: payload.url });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not make a QR code for that book');
+    } finally {
+      setQrBusy('');
     }
   };
 
@@ -284,6 +302,13 @@ export function MemoryBookPage() {
                       Copy link
                     </button>
 
+                    {book.shared ? (
+                      <button type="button" className="book-action" onClick={() => void showQr(book)} disabled={qrBusy === book.id}>
+                        <SparkleIcon size={15} />
+                        {qrBusy === book.id ? 'Making QR…' : 'Audio QR'}
+                      </button>
+                    ) : null}
+
                     <button type="button" className="book-action" onClick={() => void toggleSharing(book)} disabled={busy}>
                       {book.shared ? <LockIcon size={15} /> : <UnlockIcon size={15} />}
                       {book.shared ? 'Make private' : 'Share'}
@@ -386,13 +411,45 @@ export function MemoryBookPage() {
           <div className="book-toggle-list">
             <Toggle checked={includeQuestions} onChange={setIncludeQuestions} label="Include questions & answers" />
             <Toggle checked={includeLovedOnes} onChange={setIncludeLovedOnes} label="Include loved ones profiles" />
+            <Toggle checked={includeVoice} onChange={setIncludeVoice} label="Include voice notes (transcripts + QR audio codes)" />
             <Toggle checked={useAi} onChange={setUseAi} label="AI-written foreword and chapter introductions" />
           </div>
 
           <p className="book-share-note">
-            A private, unguessable share link is created automatically. You can turn it off from the bookshelf.
+            A private, unguessable share link is created automatically. QR codes printed on the cover, each chapter and every voice note open the public audio edition so family can listen on any phone.
           </p>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(qrModal)}
+        onClose={() => setQrModal(null)}
+        title="QR audio edition"
+        subtitle={qrModal ? `Scan with a phone camera to open “${qrModal.book.title}” — chapters and voice notes play right on the page.` : ''}
+      >
+        {qrModal ? (
+          <div className="feat-stack" style={{ justifyItems: 'center', textAlign: 'center' }}>
+            <img className="feat-qr" src={qrModal.qr} alt="QR code for the audio edition" />
+            <p className="feat-muted" style={{ margin: 0 }}>
+              This same QR is printed inside the PDF: on the cover, at the start of each chapter, and beside every voice note transcript.
+            </p>
+            <div className="feat-link-box" style={{ width: '100%' }}>
+              <code>{qrModal.url}</code>
+            </div>
+            <div className="feat-row" style={{ justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="feat-btn feat-btn-primary feat-btn-sm"
+                onClick={() => {
+                  void navigator.clipboard.writeText(qrModal.url).then(() => toast('Audio link copied'), () => window.prompt('Copy this link', qrModal.url));
+                }}
+              >
+                <CopyIcon size={13} /> Copy audio link
+              </button>
+              <a className="feat-btn feat-btn-sm feat-btn-ghost" href={qrModal.url} target="_blank" rel="noreferrer">Preview audio page</a>
+            </div>
+          </div>
+        ) : null}
       </Modal>
     </div>
   );

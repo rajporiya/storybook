@@ -50,6 +50,11 @@ export async function adminApi<T>(path: string, options: RequestInit = {}): Prom
 export type AdminProfile = {
   name: string;
   email: string;
+  id?: string;
+  role?: string;
+  roleLabel?: string;
+  permissions?: Record<string, string>;
+  twoFactorEnabled?: boolean;
 };
 
 export type AdminRecord = Record<string, any>;

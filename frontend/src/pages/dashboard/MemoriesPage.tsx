@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, type Memory } from '../../dashboard/api';
+import { api, mergeRealtimeMemory, type Memory } from '../../dashboard/api';
 import { useDashboard } from '../../dashboard/context';
+import { onRealtime } from '../../dashboard/realtime';
 import { MemoryCard } from '../../dashboard/MemoryCard';
 import { EmptyState, PageHeader, Spinner } from '../../dashboard/components';
 import { FamilyIcon, PlusIcon, SearchIcon, SparkleIcon } from '../../dashboard/icons';
@@ -13,6 +14,24 @@ export function MemoriesPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
+  const [liveTick, setLiveTick] = useState(0);
+
+  useEffect(() => {
+    const offCreated = onRealtime('memory:created', () => setLiveTick((value) => value + 1));
+    const offDeleted = onRealtime('memory:deleted', (data) => {
+      if (data?.id) setMemories((current) => current.filter((memory) => memory.id !== data.id));
+    });
+    const offUpdated = onRealtime('memory:updated', (data) => {
+      const incoming = data?.memory as Memory | undefined;
+      if (!incoming?.id) return;
+      setMemories((current) => current.map((memory) => (memory.id === incoming.id ? mergeRealtimeMemory(memory, incoming) : memory)));
+    });
+    return () => {
+      offCreated();
+      offDeleted();
+      offUpdated();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -30,7 +49,7 @@ export function MemoriesPage() {
     return () => {
       active = false;
     };
-  }, [filter, dataVersion, toast]);
+  }, [filter, dataVersion, toast, liveTick]);
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();

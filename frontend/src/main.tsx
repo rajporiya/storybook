@@ -7,9 +7,17 @@ import './index.css';
 import './theme.css';
 import './redesign.css';
 import './theme-mode.css';
+import './features.css';
 import { ThemeToggle, initTheme } from './themeMode';
 
 initTheme();
+
+// Progressive web app: register the service worker for offline shell + push notifications.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}
 
 const theme = createTheme({
   palette: {

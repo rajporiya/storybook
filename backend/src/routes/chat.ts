@@ -8,6 +8,7 @@ import { ChatMessage } from '../models/ChatMessage.js';
 import { ensureFamily, initialsOf } from './family-helpers.js';
 import { createNotification, notifyFamily } from '../services/notifications.js';
 import { assertFamilyStorageAvailable, bytesOf } from '../services/storage.js';
+import { emitToFamily, emitToUser } from '../services/realtime.js';
 
 export const chatRouter = Router();
 chatRouter.use(requireAuth);
@@ -256,6 +257,14 @@ chatRouter.post('/messages', async (req, res) => {
       });
     }
 
+    // Socket.IO delivery: each side receives the message framed for their own view.
+    if (recipient) {
+      emitToUser(String(user._id), 'chat:message', { chat: String(recipient), message: serializeMessage(created, String(user._id)) });
+      emitToUser(String(recipient), 'chat:message', { chat: String(user._id), message: serializeMessage(created, String(recipient)) });
+    } else {
+      emitToFamily(String(family._id), 'chat:message', { chat: 'group', message: serializeMessage(created, '__broadcast__') });
+    }
+
     res.status(201).json({ message: serializeMessage(created, String(user._id)) });
   } catch (error) {
     handleError(res, error, 'Could not send your message');
@@ -289,6 +298,7 @@ chatRouter.post('/read', async (req, res) => {
     }
 
     await ChatMessage.updateMany(filter, { $addToSet: { readBy: user._id } });
+    emitToFamily(String(family._id), 'chat:read', { by: String(user._id), chat: data.chat });
     res.json({ ok: true });
   } catch (error) {
     handleError(res, error, 'Could not mark messages as read');

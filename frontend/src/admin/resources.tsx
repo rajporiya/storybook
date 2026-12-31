@@ -169,6 +169,15 @@ export const resourceConfigs: Record<string, AdminResourceConfig> = {
       { key: 'inviteCode', label: 'Invite code', render: (item) => <code className="adm-code">{item.inviteCode}</code> },
       { key: 'ownerName', label: 'Owner', render: (item) => <AdminPerson name={item.ownerName} avatar={false} /> },
       { key: 'memberCount', label: 'Members', align: 'right' },
+      {
+        key: 'workspace',
+        label: 'Support workspace',
+        render: (item) => (
+          <a className="adm-panel-link" href={`/admin/families/${item.id}`}>
+            Open 360° →
+          </a>
+        ),
+      },
       { key: 'createdAt', label: 'Created', render: (item) => formatDate(item.createdAt) },
     ],
     defaults: (context) => ({
@@ -634,6 +643,8 @@ export const adminNav = [
     items: [
       { key: 'families', label: 'Families', icon: FamilyIcon },
       { key: 'users', label: 'Users', icon: UsersIcon },
+      { key: 'pipeline', label: 'Onboarding pipeline', icon: UsersIcon },
+      { key: 'compliance', label: 'Compliance & DSAR', icon: ShieldIcon },
     ],
   },
   {
@@ -652,16 +663,50 @@ export const adminNav = [
     section: 'Operations',
     items: [
       { key: 'payments', label: 'Payments', icon: CreditCardIcon },
+      { key: 'billing', label: 'Subscriptions & revenue', icon: CreditCardIcon },
+      { key: 'print-orders', label: 'Print orders', icon: BookIcon },
       { key: 'books', label: 'Memory books', icon: BookIcon },
       { key: 'storage', label: 'Storage', icon: LibraryIcon },
+      { key: 'media', label: 'Media library', icon: LibraryIcon },
       { key: 'audit-log', label: 'Audit log', icon: ShieldIcon },
+    ],
+  },
+  {
+    section: 'Messaging & reports',
+    items: [
+      { key: 'campaigns', label: 'Campaigns & email log', icon: CreditCardIcon },
+      { key: 'reportsched', label: 'Scheduled reports', icon: StoriesIcon },
+      { key: 'localisation', label: 'Localisation', icon: LibraryIcon },
+    ],
+  },
+  {
+    section: 'Growth & trust',
+    items: [
+      { key: 'analytics', label: 'Analytics', icon: StoriesIcon },
+      { key: 'moderation', label: 'Moderation', icon: ShieldIcon },
+      { key: 'security', label: 'Security center', icon: ShieldIcon },
+      { key: 'operations', label: 'Operations & team', icon: UsersIcon },
     ],
   },
 ];
 
 export const adminPageTitles: Record<string, string> = {
   payments: 'Payments',
+  billing: 'Subscriptions & revenue',
+  'print-orders': 'Print orders',
   books: 'Memory books',
   storage: 'Storage',
+  media: 'Media library',
   'audit-log': 'Audit log',
+  campaigns: 'Campaigns & email log',
+  reportsched: 'Scheduled reports',
+  localisation: 'Localisation',
+  analytics: 'Analytics',
+  moderation: 'Moderation',
+  security: 'Security center',
+  operations: 'Operations & team',
+  pipeline: 'Onboarding pipeline',
+  compliance: 'Compliance & DSAR',
+  families: 'Families',
+  users: 'Users',
 };

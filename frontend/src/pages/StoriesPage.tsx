@@ -182,11 +182,70 @@ function StoryCard({ story, onOpen }: { story: Story; onOpen: (story: Story) => 
   );
 }
 
+type ApiStory = {
+  id: string;
+  title: string;
+  body: string;
+  excerpt: string;
+  category: string;
+  coverPhoto: string;
+  authorName: string;
+  heartsCount: number;
+  views: number;
+  publishedAt: string | null;
+};
+
 export function StoriesPage() {
   const [activeCategory, setActiveCategory] = useState<Category>('All stories');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'popular'>('newest');
   const [selectedStory, setSelectedStory] = useState<Story | null>(null);
+  const [apiStories, setApiStories] = useState<ApiStory[]>([]);
+  const [storyNotice, setStoryNotice] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/public/stories')
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as { stories?: ApiStory[] };
+      })
+      .then((payload) => {
+        if (active && payload?.stories) setApiStories(payload.stories);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const heartStory = async (story: ApiStory) => {
+    try {
+      const response = await fetch(`/api/public/stories/${encodeURIComponent(story.id)}/heart`, { method: 'POST' });
+      const payload = (await response.json().catch(() => null)) as { heartsCount?: number } | null;
+      if (response.ok && typeof payload?.heartsCount === 'number') {
+        setApiStories((current) => current.map((item) => (item.id === story.id ? { ...item, heartsCount: payload.heartsCount! } : item)));
+      }
+    } catch {
+      // Ignore transient heart failures.
+    }
+  };
+
+  const reportStory = async (story: ApiStory) => {
+    const details = window.prompt('What is wrong with this story? (spam, private details, abuse…)');
+    if (!details) return;
+    try {
+      const response = await fetch(`/api/public/stories/${encodeURIComponent(story.id)}/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: 'reader report', details }),
+      });
+      const payload = (await response.json().catch(() => null)) as { message?: string; error?: string } | null;
+      setStoryNotice(payload?.message ?? payload?.error ?? 'Thank you for reporting this story.');
+    } catch {
+      setStoryNotice('Could not send that report right now.');
+    }
+  };
 
   const visibleStories = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -228,6 +287,38 @@ export function StoriesPage() {
           <article><span>02</span><p>Stories shared by people who were there.</p></article>
           <article><span>03</span><p>A little inspiration for your next family story.</p></article>
         </section>
+
+        {apiStories.length ? (
+          <section className="story-browser" aria-label="Published by StoryBook families" style={{ marginBottom: 26 }}>
+            <div className="feat-row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
+              <div>
+                <span className="feat-eyebrow">Fresh from StoryBook families</span>
+                <h2 style={{ fontSize: 26, margin: '4px 0 0' }}>Published memories, with permission</h2>
+              </div>
+              {storyNotice ? <span className="feat-muted">{storyNotice}</span> : null}
+            </div>
+            <div className="feat-wall-grid">
+              {apiStories.map((story) => (
+                <article className="feat-wall-item" key={story.id}>
+                  {story.coverPhoto ? <img src={story.coverPhoto} alt="" loading="lazy" /> : null}
+                  <div className="feat-wall-body">
+                    <span className="feat-chip is-slate" style={{ justifySelf: 'start' }}>{story.category}</span>
+                    <strong>{story.title}</strong>
+                    <p>{story.excerpt || story.body.slice(0, 200)}</p>
+                    <small className="feat-muted">
+                      {story.authorName}
+                      {story.publishedAt ? ` · ${new Date(story.publishedAt).toLocaleDateString()}` : ''}
+                    </small>
+                    <div className="feat-row">
+                      <button type="button" className="feat-btn feat-btn-sm" onClick={() => void heartStory(story)}>♥ {story.heartsCount}</button>
+                      <button type="button" className="feat-btn feat-btn-sm feat-btn-ghost" onClick={() => void reportStory(story)}>Report</button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <section className="story-browser" aria-label="Browse community stories">
           <div className="story-controls">

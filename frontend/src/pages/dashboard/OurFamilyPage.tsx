@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { api, type Memory } from '../../dashboard/api';
+import { api, mergeRealtimeMemory, type Memory } from '../../dashboard/api';
 import { useDashboard } from '../../dashboard/context';
+import { onRealtime } from '../../dashboard/realtime';
 import { MemoryCard } from '../../dashboard/MemoryCard';
 import { FamilyTreeModal } from '../../dashboard/FamilyTreeModal';
 import { Avatar, AvatarStack, SectionLabel } from '../../dashboard/components';
@@ -31,6 +32,25 @@ export function OurFamilyPage() {
     setMemories(overview?.latest ?? []);
     setQuestion(overview?.question ?? null);
   }, [overview?.latest, overview?.question, dataVersion]);
+
+  useEffect(() => {
+    const offCreated = onRealtime('memory:created', () => void refresh());
+    const offDeleted = onRealtime('memory:deleted', (data) => {
+      if (data?.id) setMemories((current) => current.filter((memory) => memory.id !== data.id));
+    });
+    const offUpdated = onRealtime('memory:updated', (data) => {
+      const incoming = data?.memory as Memory | undefined;
+      if (!incoming?.id) return;
+      setMemories((current) => current.map((memory) => (memory.id === incoming.id ? mergeRealtimeMemory(memory, incoming) : memory)));
+    });
+    const offGuest = onRealtime('guest:submitted', () => void refresh());
+    return () => {
+      offCreated();
+      offDeleted();
+      offUpdated();
+      offGuest();
+    };
+  }, [refresh]);
 
   if (!overview) return null;
 
@@ -77,6 +97,12 @@ export function OurFamilyPage() {
             <UsersIcon size={15} />
             {memberLabel}
           </span>
+          {overview.stats.streak && overview.stats.streak.current > 0 ? (
+            <span className="family-count-pill" title={`Longest streak: ${overview.stats.streak.longest} days · ${overview.stats.streak.totalDays} active days`}>
+              <SparkleIcon size={15} />
+              {overview.stats.streak.current} day streak
+            </span>
+          ) : null}
         </div>
 
         <div className="family-members-row">
@@ -243,6 +269,40 @@ export function OurFamilyPage() {
               </Link>
             ) : null}
           </section>
+
+          {overview.onThisDay?.length ? (
+            <section className="family-rail-card">
+              <SectionLabel>On this day</SectionLabel>
+              <div className="family-member-list">
+                {overview.onThisDay.slice(0, 4).map((memory) => (
+                  <Link key={memory.id} to="/dashboard/memories" className="family-member-row" style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <span className="family-stat-icon family-stat-orange"><HeartIcon size={16} /></span>
+                    <span>
+                      <strong>{memory.title}</strong>
+                      <small>{new Date(memory.createdAt).getFullYear()} · {memory.author.name}</small>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {overview.todayMoments?.length ? (
+            <section className="family-rail-card">
+              <SectionLabel>Today in the family</SectionLabel>
+              <div className="family-member-list">
+                {overview.todayMoments.map((moment) => (
+                  <div key={`${moment.id}-${moment.event}`} className="family-member-row">
+                    <Avatar name={moment.name} size={38} />
+                    <span>
+                      <strong>{moment.name}</strong>
+                      <small>{moment.event === 'birthday' ? 'Today is their birthday' : 'Anniversary today'}{moment.relationship ? ` · ${moment.relationship}` : ''}</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <section className="family-rail-card family-nudge-card">
             <span className="family-nudge-icon"><QuestionIcon size={18} /></span>

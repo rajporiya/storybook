@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api, relativeTime, toneFor, type Memory } from './api';
 import { Avatar, Modal } from './components';
+import { VoicePlayer } from './VoicePlayer';
 import { HeartIcon, MessageIcon, PencilIcon, SparkleIcon, TrashIcon } from './icons';
 
 export function MemoryCard({
@@ -25,6 +26,37 @@ export function MemoryCard({
   const [versionBusy, setVersionBusy] = useState(false);
   const [activeVersion, setActiveVersion] = useState<'original' | string>('original');
   const [error, setError] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editTitle, setEditTitle] = useState(memory.title);
+  const [editBody, setEditBody] = useState(memory.body);
+  const [editVisibility, setEditVisibility] = useState<'family' | 'private'>(memory.visibility ?? 'family');
+  const [editBusy, setEditBusy] = useState(false);
+
+  const openEdit = () => {
+    setEditTitle(memory.title);
+    setEditBody(memory.body);
+    setEditVisibility(memory.visibility ?? 'family');
+    setEditOpen(true);
+  };
+
+  const saveEdit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editTitle.trim() || !editBody.trim() || editBusy) return;
+    setEditBusy(true);
+    try {
+      const payload = await api<{ memory: Memory }>(`/family/memories/${memory.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ title: editTitle.trim(), body: editBody.trim(), visibility: editVisibility }),
+      });
+      onChange(payload.memory);
+      setEditOpen(false);
+      onToast('Memory updated');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Could not update that memory');
+    } finally {
+      setEditBusy(false);
+    }
+  };
 
   const toggleHeart = async () => {
     if (heartBusy) return;
@@ -131,7 +163,13 @@ export function MemoryCard({
               <small>{relativeTime(memory.createdAt)}</small>
             </span>
           </div>
+          {memory.visibility === 'private' ? <span className="dash-pill dash-pill-warm">Private</span> : null}
           {memory.mine ? <span className="dash-pill dash-pill-soft">You</span> : null}
+          {memory.mine ? (
+            <button type="button" className="dash-icon-button" onClick={openEdit} aria-label="Edit memory" title="Edit memory">
+              <PencilIcon size={15} />
+            </button>
+          ) : null}
           {memory.mine && onDelete ? (
             <button type="button" className="dash-icon-button dash-memory-delete" onClick={() => void remove()} aria-label="Delete memory">
               <TrashIcon size={17} />
@@ -172,6 +210,12 @@ export function MemoryCard({
         ) : null}
 
         <p className="dash-memory-text">{displayBody}</p>
+
+        {memory.voiceNote ? (
+          <div style={{ margin: '4px 0 12px' }}>
+            <VoicePlayer voice={memory.voiceNote} compact />
+          </div>
+        ) : null}
 
         <div className="dash-memory-foot">
           <button
@@ -230,6 +274,40 @@ export function MemoryCard({
           </div>
         ) : null}
       </div>
+
+      <Modal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Edit memory"
+        subtitle="Fix a name, add a detail or change who can see it."
+        footer={
+          <div className="dash-modal-actions">
+            <button type="button" className="dash-button dash-button-ghost" onClick={() => setEditOpen(false)}>Cancel</button>
+            <button type="submit" form="edit-memory-form" className="dash-button dash-button-primary" disabled={!editTitle.trim() || !editBody.trim() || editBusy}>
+              {editBusy ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        }
+      >
+        <form id="edit-memory-form" className="dash-form" onSubmit={saveEdit}>
+          <label className="dash-field">
+            <span className="dash-field-label">Title</span>
+            <input className="dash-input" value={editTitle} onChange={(event) => setEditTitle(event.target.value)} maxLength={120} />
+          </label>
+          <label className="dash-field">
+            <span className="dash-field-label">Memory</span>
+            <textarea className="dash-textarea" rows={6} value={editBody} onChange={(event) => setEditBody(event.target.value)} maxLength={5000} />
+          </label>
+          <div className="dash-segmented" role="tablist" aria-label="Memory visibility">
+            <button type="button" role="tab" aria-selected={editVisibility === 'family'} className={editVisibility === 'family' ? 'is-active' : ''} onClick={() => setEditVisibility('family')}>
+              Whole family
+            </button>
+            <button type="button" role="tab" aria-selected={editVisibility === 'private'} className={editVisibility === 'private' ? 'is-active' : ''} onClick={() => setEditVisibility('private')}>
+              Only me (private)
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal
         open={versionOpen}

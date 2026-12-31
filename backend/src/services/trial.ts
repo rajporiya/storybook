@@ -6,7 +6,11 @@ type TrialUser = {
   trialEndsAt?: Date | string | null;
 };
 
-type TrialFamily = { plan?: string | null };
+type TrialFamily = {
+  plan?: string | null;
+  billingCycle?: string | null;
+  planRenewsAt?: Date | string | null;
+};
 
 export type TrialStatus = {
   isPremium: boolean;
@@ -25,8 +29,19 @@ export function getTrialEndsAt(user: TrialUser): Date {
   return new Date(base.getTime() + FREE_TRIAL_DAYS * DAY_MS);
 }
 
+/** Premium is active while a subscription period has not lapsed (lifetime upgrades have no end date). */
+export function isFamilyPremium(family: TrialFamily | null | undefined): boolean {
+  if (!family || family.plan !== 'premium') return false;
+  const cycle = family.billingCycle ?? null;
+  if (cycle !== 'monthly' && cycle !== 'yearly') return true;
+  if (!family.planRenewsAt) return true;
+  const renewsAt = new Date(family.planRenewsAt);
+  if (Number.isNaN(renewsAt.getTime())) return true;
+  return renewsAt.getTime() > Date.now();
+}
+
 export function getTrialStatus(user: TrialUser, family: TrialFamily | null | undefined): TrialStatus {
-  const isPremium = family?.plan === 'premium';
+  const isPremium = isFamilyPremium(family);
   const endsAt = getTrialEndsAt(user);
   const now = Date.now();
   const expired = !isPremium && now >= endsAt.getTime();

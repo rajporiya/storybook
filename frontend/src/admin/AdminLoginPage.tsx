@@ -19,6 +19,8 @@ export function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
 
   useEffect(() => {
     document.title = 'Admin sign in | StoryBook';
@@ -45,10 +47,15 @@ export function AdminLoginPage() {
     setError('');
     setBusy(true);
     try {
-      const payload = await adminApi<{ token: string; admin: AdminProfile }>('/login', {
+      const payload = await adminApi<{ token?: string; admin?: AdminProfile; twoFactorRequired?: boolean }>('/login', {
         method: 'POST',
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: email.trim(), password, ...(twoFactorRequired ? { twoFactorCode: twoFactorCode.trim() } : {}) }),
       });
+      if (payload.twoFactorRequired || !payload.token) {
+        setTwoFactorRequired(true);
+        setError('');
+        return;
+      }
       setAdminToken(payload.token);
       await navigate({ to: '/admin', replace: true });
     } catch (err: any) {
@@ -152,8 +159,23 @@ export function AdminLoginPage() {
                 </button>
               </span>
             </label>
+            {twoFactorRequired ? (
+              <label className="adm-field">
+                <span className="adm-label">Authenticator code</span>
+                <input
+                  className="adm-input"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="6-digit code"
+                  autoComplete="one-time-code"
+                  value={twoFactorCode}
+                  onChange={(event) => setTwoFactorCode(event.target.value)}
+                  required
+                />
+              </label>
+            ) : null}
             <button type="submit" className="adm-login-submit" disabled={busy}>
-              <span>{busy ? 'Signing in…' : 'Open admin dashboard'}</span>
+              <span>{busy ? 'Signing in…' : twoFactorRequired ? 'Verify code' : 'Open admin dashboard'}</span>
               <ArrowRightIcon size={18} />
             </button>
           </form>

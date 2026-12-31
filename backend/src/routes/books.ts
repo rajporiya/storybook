@@ -10,6 +10,8 @@ import { renderBookPdf } from '../services/pdf.js';
 import { bookFileExists, bookFilePath, loadBookSections, removeBookFiles, saveBookFile, saveBookSections } from '../services/book-files.js';
 import { serializeBook } from '../services/book-serialize.js';
 import { notifyFamily } from '../services/notifications.js';
+import { env } from '../config/env.js';
+import { qrDataUrl } from '../services/qr.js';
 
 export const booksRouter = Router();
 
@@ -19,6 +21,7 @@ const bookOptions = z.object({
   groupBy: z.enum(['year', 'author']).default('year'),
   includeQuestions: z.boolean().default(true),
   includeLovedOnes: z.boolean().default(true),
+  includeVoice: z.boolean().default(true),
   useAi: z.boolean().default(true),
 });
 
@@ -63,7 +66,8 @@ export async function generateBook(bookId: string) {
       options: book.options,
     });
 
-    const { buffer, pages } = renderBookPdf(sections);
+    const shareUrl = `${env.appUrl.replace(/\/$/, '')}/share/book/${book.shareToken}`;
+    const { buffer, pages } = renderBookPdf(sections, { shareUrl });
     const fileSize = await saveBookFile(String(book._id), buffer);
     await saveBookSections(String(book._id), sections);
 
@@ -139,6 +143,7 @@ booksRouter.post('/', async (req, res) => {
         groupBy: data.groupBy,
         includeQuestions: data.includeQuestions,
         includeLovedOnes: data.includeLovedOnes,
+        includeVoice: data.includeVoice,
         useAi: data.useAi,
       },
       shared: true,
@@ -185,6 +190,25 @@ booksRouter.get('/:id/pdf', async (req, res) => {
     res.sendFile(bookFilePath(String(book._id)));
   } catch (error) {
     handleError(res, error, 'Could not download that book');
+  }
+});
+
+booksRouter.get('/:id/qr', async (req, res) => {
+  try {
+    const ctx = await context(req);
+    if (!ctx) return res.status(401).json({ error: 'Please log in to continue' });
+    const book = await Book.findOne({ _id: req.params.id as any, family: ctx.family._id });
+    if (!book) return res.status(404).json({ error: 'That memory book was not found' });
+    if (!book.shared) return res.status(409).json({ error: 'Turn on sharing for this book to get a QR code' });
+    const origin = String(req.headers.origin ?? env.appUrl).replace(/\/$/, '');
+    const url = `${origin}/share/book/${book.shareToken}`;
+    res.json({
+      url,
+      qr: await qrDataUrl(url),
+      chapterUrls: Array.from({ length: 12 }, (_, index) => `${url}#chapter-${index}`),
+    });
+  } catch (error) {
+    handleError(res, error, 'Could not make a QR code for that book');
   }
 });
 

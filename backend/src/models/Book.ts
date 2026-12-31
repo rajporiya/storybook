@@ -7,6 +7,7 @@ export interface IBookOptions {
   groupBy: BookGroupBy;
   includeQuestions: boolean;
   includeLovedOnes: boolean;
+  includeVoice: boolean;
   useAi: boolean;
 }
 
@@ -45,6 +46,7 @@ const BookOptionsSchema = new Schema<IBookOptions>(
     groupBy: { type: String, enum: ['year', 'author'], default: 'year' },
     includeQuestions: { type: Boolean, default: true },
     includeLovedOnes: { type: Boolean, default: true },
+    includeVoice: { type: Boolean, default: true },
     useAi: { type: Boolean, default: true },
   },
   { _id: false },

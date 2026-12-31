@@ -20,11 +20,37 @@ import { Notification } from '../models/Notification.js';
 import { Book } from '../models/Book.js';
 import { PaymentOrder } from '../models/PaymentOrder.js';
 import { AuditLog } from '../models/AuditLog.js';
+import { AdminUser } from '../models/AdminUser.js';
+import { Report } from '../models/Report.js';
+import { PublicStory } from '../models/PublicStory.js';
+import { GuestContribution } from '../models/GuestContribution.js';
+import { GuestInvite } from '../models/GuestInvite.js';
+import { EventWall } from '../models/EventWall.js';
+import { Subscription } from '../models/Subscription.js';
+import { Coupon } from '../models/Coupon.js';
+import { Invoice } from '../models/Invoice.js';
+import { Announcement } from '../models/Announcement.js';
+import { FeatureFlag } from '../models/FeatureFlag.js';
+import { MediaAsset } from '../models/MediaAsset.js';
+import { VoiceNote } from '../models/VoiceNote.js';
+import { ArchiveChunk } from '../models/ArchiveChunk.js';
 import { removeBookFiles } from '../services/book-files.js';
 import { serializeBook } from '../services/book-serialize.js';
 import { generateBook } from './books.js';
 import { adminAuditMiddleware, recordAudit } from '../services/audit.js';
 import { redis } from '../config/redis.js';
+import { ADMIN_ROLE_LABELS } from '../middleware/admin.js';
+import { verifyTotp } from '../services/totp.js';
+import { reindexFamily } from '../services/archive.js';
+import { deleteMediaAsset, findOrphanMedia, readMediaBuffer } from '../services/media.js';
+import { isEmailConfigured, sendBroadcastEmail } from '../services/email.js';
+import { isFamilyPremium } from '../services/trial.js';
+import { qrDataUrl } from '../services/qr.js';
+import { buildZip, type ZipEntry } from '../services/zip.js';
+import { cascadeDeleteFamily } from '../services/family-cleanup.js';
+import { logLoginEvent } from '../services/security.js';
+import { enqueueJob } from '../services/jobs.js';
+import { registerAdminExtras } from './admin-extras.js';
 import {
   MB,
   formatStorageAmount,
@@ -290,17 +316,69 @@ async function uniqueInviteCode(requested?: string) {
 /* Administrator session                                              */
 /* ------------------------------------------------------------------ */
 
-adminRouter.post('/login', (req, res) => {
+adminRouter.post('/login', async (req, res) => {
   const email = String(req.body?.email ?? '').trim().toLowerCase();
   const password = String(req.body?.password ?? '');
   if (!email || !password) {
     res.status(400).json({ error: 'Enter your administrator email and password' });
     return;
   }
+
+  // Prefer a database admin account; fall back to the env-configured super admin.
+  const dbAdmin = await AdminUser.findOne({ email }).catch(() => null);
+  if (dbAdmin) {
+    const ok = dbAdmin.active && (await bcrypt.compare(password, dbAdmin.passwordHash));
+    if (!ok) {
+      res.status(401).json({ error: 'Invalid administrator credentials' });
+      return;
+    }
+    if (dbAdmin.twoFactorEnabled) {
+      const code = String(req.body?.twoFactorCode ?? '').trim();
+      if (!code) {
+        res.json({ twoFactorRequired: true });
+        return;
+      }
+      let verified = verifyTotp(dbAdmin.twoFactorSecret, code);
+      if (!verified) {
+        const hashed = crypto.createHash('sha256').update(code.trim().toUpperCase()).digest('hex');
+        const recoveryIndex = (dbAdmin.recoveryCodes ?? []).indexOf(hashed);
+        if (recoveryIndex >= 0) {
+          dbAdmin.recoveryCodes.splice(recoveryIndex, 1);
+          await dbAdmin.save().catch(() => undefined);
+          verified = true;
+        }
+      }
+      if (!verified) {
+        void logLoginEvent({ req, email, scope: 'admin', success: false, reason: 'bad_2fa' });
+        res.status(401).json({ error: 'That administrator code is not valid' });
+        return;
+      }
+    }
+    void logLoginEvent({ req, email, scope: 'admin', success: true, reason: 'admin_login' });
+    dbAdmin.lastLoginAt = new Date();
+    await dbAdmin.save().catch(() => undefined);
+    const token = jwt.sign(
+      { role: 'admin', email: dbAdmin.email, name: dbAdmin.name, adminId: String(dbAdmin._id), adminRole: dbAdmin.role },
+      env.jwtSecret,
+      { expiresIn: env.adminJwtExpiresIn as jwt.SignOptions['expiresIn'] },
+    );
+    void recordAudit(
+      { email: dbAdmin.email, name: dbAdmin.name },
+      { action: 'login', entityType: 'session', label: dbAdmin.email, method: 'POST', path: '/login' },
+    );
+    res.json({
+      token,
+      admin: { id: String(dbAdmin._id), email: dbAdmin.email, name: dbAdmin.name, role: dbAdmin.role, roleLabel: ADMIN_ROLE_LABELS[dbAdmin.role] ?? dbAdmin.role },
+    });
+    return;
+  }
+
   if (email !== env.adminEmail || !safeEqual(password, env.adminPassword)) {
+    void logLoginEvent({ req, email, scope: 'admin', success: false, reason: 'bad_admin_password' });
     res.status(401).json({ error: 'Invalid administrator credentials' });
     return;
   }
+  void logLoginEvent({ req, email, scope: 'admin', success: true, reason: 'env_super_admin' });
   const token = jwt.sign(
     { role: 'admin', email: env.adminEmail, name: env.adminName },
     env.jwtSecret,
@@ -310,14 +388,29 @@ adminRouter.post('/login', (req, res) => {
     { email: env.adminEmail, name: env.adminName },
     { action: 'login', entityType: 'session', label: env.adminEmail, method: 'POST', path: '/login' },
   );
-  res.json({ token, admin: { email: env.adminEmail, name: env.adminName } });
+  res.json({
+    token,
+    admin: { email: env.adminEmail, name: env.adminName, role: 'super', roleLabel: ADMIN_ROLE_LABELS.super },
+  });
 });
 
 adminRouter.use(requireAdmin);
 adminRouter.use(adminAuditMiddleware);
 
-adminRouter.get('/me', (req, res) => {
-  res.json({ admin: { email: req.adminEmail ?? env.adminEmail, name: req.adminName ?? env.adminName } });
+adminRouter.get('/me', async (req, res) => {
+  const role = req.adminRole ?? 'super';
+  const account = req.adminId ? await AdminUser.findById(req.adminId).select('permissions twoFactorEnabled').lean().catch(() => null) : null;
+  res.json({
+    admin: {
+      id: req.adminId ?? '',
+      email: req.adminEmail ?? env.adminEmail,
+      name: req.adminName ?? env.adminName,
+      role,
+      roleLabel: ADMIN_ROLE_LABELS[role] ?? role,
+      permissions: Object.fromEntries((((account as any)?.permissions ?? new Map()) as Map<string, string>)),
+      twoFactorEnabled: Boolean((account as any)?.twoFactorEnabled),
+    },
+  });
 });
 
 adminRouter.post('/logout', (req, res) => {
@@ -559,23 +652,7 @@ adminRouter.delete('/families/:id', async (req, res) => {
   try {
     const family = await Family.findById(req.params.id);
     if (!family) throw new AdminError('Family not found', 404);
-    const familyId = family._id;
-    const books = await Book.find({ family: familyId }).select('_id').lean();
-    await Promise.all([
-      Memory.deleteMany({ family: familyId }),
-      LovedOne.deleteMany({ family: familyId }),
-      Album.deleteMany({ family: familyId }),
-      Timeline.deleteMany({ family: familyId }),
-      Capsule.deleteMany({ family: familyId }),
-      LibraryPhoto.deleteMany({ family: familyId }),
-      FamilyQuestion.deleteMany({ family: familyId }),
-      ChatMessage.deleteMany({ family: familyId }),
-      Notification.deleteMany({ family: familyId }),
-      Book.deleteMany({ family: familyId }),
-      ...books.map((book: any) => removeBookFiles(String(book._id))),
-      User.updateMany({ familyId }, { $set: { familyId: null } }),
-    ]);
-    await Family.deleteOne({ _id: familyId });
+    await cascadeDeleteFamily(family);
     res.json({ ok: true });
   } catch (error) {
     sendError(res, error, 'Could not delete the family');
@@ -1617,7 +1694,7 @@ adminRouter.post('/books/:id/rebuild', async (req, res) => {
     book.updatedAt = new Date();
     await book.save();
     res.json({ book: serializeBook(book) });
-    void generateBook(String(book._id));
+    await enqueueJob('book', { bookId: String(book._id) }, { label: `Rebuild book: ${book.title}` });
   } catch (error) {
     sendError(res, error, 'Could not rebuild that book');
   }
@@ -1782,8 +1859,27 @@ adminRouter.get('/audit-log', async (req, res) => {
     const filter: Record<string, unknown> = {};
     const entityType = String(req.query.entityType ?? '').trim();
     const action = String(req.query.action ?? '').trim();
+    const adminEmail = String(req.query.adminEmail ?? '').trim();
+    const from = String(req.query.from ?? '').trim();
+    const to = String(req.query.to ?? '').trim();
     if (entityType) filter.entityType = entityType;
     if (action) filter.action = action;
+    if (adminEmail) filter.adminEmail = adminEmail;
+    if (from || to) {
+      const range: Record<string, Date> = {};
+      if (from) {
+        const date = new Date(from);
+        if (!Number.isNaN(date.getTime())) range.$gte = date;
+      }
+      if (to) {
+        const date = new Date(to);
+        if (!Number.isNaN(date.getTime())) {
+          if (to.length <= 10) date.setHours(23, 59, 59, 999);
+          range.$lte = date;
+        }
+      }
+      if (Object.keys(range).length) filter.createdAt = range;
+    }
     if (q) {
       const rx = new RegExp(escapeRegex(q), 'i');
       filter.$or = [
@@ -1796,7 +1892,30 @@ adminRouter.get('/audit-log', async (req, res) => {
         { path: rx },
       ];
     }
-    const entries = await AuditLog.find(filter).sort({ createdAt: -1 }).limit(300).lean();
+    const entries = await AuditLog.find(filter).sort({ createdAt: -1 }).limit(String(req.query.format) === 'csv' ? 5000 : 300).lean();
+    if (String(req.query.format) === 'csv') {
+      const escape = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+      const rows = entries.map((entry: any) =>
+        [
+          entry.createdAt ? new Date(entry.createdAt).toISOString() : '',
+          entry.adminEmail,
+          entry.adminName,
+          entry.action,
+          entry.entityType,
+          entry.entityId ?? '',
+          entry.label ?? '',
+          entry.method ?? '',
+          entry.path ?? '',
+          entry.statusCode ?? '',
+          JSON.stringify(entry.details ?? {}),
+        ]
+          .map(escape)
+          .join(','),
+      );
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="audit-log-${Date.now()}.csv"`);
+      return res.send(['Timestamp,Admin Email,Admin Name,Action,Entity Type,Entity ID,Label,Method,Path,Status,Details', ...rows].join('\n'));
+    }
     res.json({
       items: entries.map((entry: any) => ({
         id: String(entry._id),
@@ -1807,6 +1926,8 @@ adminRouter.get('/audit-log', async (req, res) => {
         entityId: entry.entityId ?? '',
         label: entry.label ?? '',
         details: entry.details ?? {},
+        before: entry.before ?? null,
+        after: entry.after ?? null,
         method: entry.method ?? '',
         path: entry.path ?? '',
         statusCode: entry.statusCode ?? 200,
@@ -1817,3 +1938,960 @@ adminRouter.get('/audit-log', async (req, res) => {
     sendError(res, error, 'Could not load the audit log');
   }
 });
+
+/* ------------------------------------------------------------------ */
+/* Admin accounts & roles (RBAC)                                       */
+/* ------------------------------------------------------------------ */
+
+const adminRoles = z.enum(['super', 'support', 'moderator', 'finance']);
+const adminCreate = z.object({
+  name: z.string().trim().min(2, 'Enter a name').max(80),
+  email: z.string().trim().toLowerCase().email('Enter a valid email'),
+  password: z.string().min(8, 'Use at least 8 characters').max(200),
+  role: adminRoles.default('support'),
+});
+const adminUpdate = z.object({
+  name: adminCreate.shape.name.optional(),
+  password: z.string().min(8).max(200).optional(),
+  role: adminRoles.optional(),
+  active: z.boolean().optional(),
+});
+
+function serializeAdmin(account: any) {
+  return {
+    id: String(account._id),
+    name: account.name,
+    email: account.email,
+    role: account.role,
+    roleLabel: ADMIN_ROLE_LABELS[account.role] ?? account.role,
+    permissions: Object.fromEntries((account.permissions ?? new Map()) as Map<string, string>),
+    twoFactorEnabled: Boolean(account.twoFactorEnabled),
+    active: Boolean(account.active),
+    lastLoginAt: toIso(account.lastLoginAt),
+    createdAt: toIso(account.createdAt),
+  };
+}
+
+adminRouter.get('/admins', async (_req, res) => {
+  try {
+    const accounts = await AdminUser.find().sort({ createdAt: -1 }).limit(100);
+    res.json({
+      items: accounts.map(serializeAdmin),
+      envAdmin: { email: env.adminEmail, name: env.adminName, role: 'super' },
+      roles: ADMIN_ROLE_LABELS,
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load admin accounts');
+  }
+});
+
+adminRouter.post('/admins', async (req, res) => {
+  try {
+    const data = adminCreate.parse(req.body ?? {});
+    if (await AdminUser.exists({ email: data.email })) throw new AdminError('An admin with that email already exists', 409);
+    const passwordHash = await bcrypt.hash(data.password, 10);
+    const created = await AdminUser.create({ ...data, passwordHash });
+    res.status(201).json({ item: serializeAdmin(created) });
+  } catch (error) {
+    sendError(res, error, 'Could not create that admin account');
+  }
+});
+
+adminRouter.patch('/admins/:id', async (req, res) => {
+  try {
+    const data = adminUpdate.parse(req.body ?? {});
+    const account = await AdminUser.findById(req.params.id);
+    if (!account) throw new AdminError('Admin account not found', 404);
+    if (data.name !== undefined) account.name = data.name;
+    if (data.role !== undefined) account.role = data.role;
+    if (data.active !== undefined) account.active = data.active;
+    if (data.password) account.passwordHash = await bcrypt.hash(data.password, 10);
+    await account.save();
+    res.json({ item: serializeAdmin(account) });
+  } catch (error) {
+    sendError(res, error, 'Could not update that admin account');
+  }
+});
+
+adminRouter.delete('/admins/:id', async (req, res) => {
+  try {
+    const result = await AdminUser.deleteOne({ _id: req.params.id as any });
+    if (!result.deletedCount) throw new AdminError('Admin account not found', 404);
+    res.json({ ok: true });
+  } catch (error) {
+    sendError(res, error, 'Could not remove that admin account');
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Analytics: funnels, retention & at-risk lists                       */
+/* ------------------------------------------------------------------ */
+
+adminRouter.get('/analytics', async (_req, res) => {
+  try {
+    const now = new Date();
+    const DAY = 24 * 60 * 60 * 1000;
+    const dayAgo = new Date(now.getTime() - DAY);
+    const weekAgo = new Date(now.getTime() - 7 * DAY);
+    const monthAgo = new Date(now.getTime() - 30 * DAY);
+    const twoDaysAhead = new Date(now.getTime() + 2 * DAY);
+
+    const [
+      totalUsers,
+      dau,
+      wau,
+      mau,
+      totalFamilies,
+      premiumFamilies,
+      usersWithMemoryIds,
+      multiMemberFamilies,
+      familiesWithInvites,
+      guestSent,
+      trialsExpiringRaw,
+      inactiveRaw,
+      voiceNotes,
+      guestInvites,
+      guestContributions,
+      walls,
+      approvedStories,
+      readyBooks,
+      mediaAgg,
+      archiveChunks,
+      capsules,
+      answeredQuestions,
+      publishedStoriesAll,
+      paidOrders,
+      premiumUpgrades,
+      recentSignups,
+      families,
+    ] = await Promise.all([
+      User.countDocuments(),
+      User.countDocuments({ lastActiveAt: { $gte: dayAgo } }),
+      User.countDocuments({ lastActiveAt: { $gte: weekAgo } }),
+      User.countDocuments({ lastActiveAt: { $gte: monthAgo } }),
+      Family.countDocuments(),
+      Family.countDocuments({ plan: 'premium' }),
+      Memory.distinct('owner'),
+      Family.countDocuments({ 'members.1': { $exists: true } }),
+      Family.countDocuments({ 'members.1': { $exists: true } }),
+      GuestContribution.countDocuments({ invite: { $ne: null } }),
+      User.find({ trialEndsAt: { $gte: now, $lte: twoDaysAhead } }).select('name email trialEndsAt familyId').limit(60).lean(),
+      User.find({
+        $or: [{ lastActiveAt: { $lt: monthAgo } }, { lastActiveAt: null, createdAt: { $lt: monthAgo } }],
+        suspended: { $ne: true },
+      })
+        .sort({ lastActiveAt: 1 })
+        .limit(25)
+        .select('name email lastActiveAt createdAt familyId')
+        .lean(),
+      VoiceNote.countDocuments(),
+      GuestInvite.countDocuments(),
+      GuestContribution.countDocuments({ invite: { $ne: null } }),
+      EventWall.countDocuments(),
+      PublicStory.countDocuments({ status: 'approved' }),
+      Book.countDocuments({ status: 'ready' }),
+      MediaAsset.aggregate([{ $group: { _id: null, count: { $sum: 1 }, bytes: { $sum: '$bytes' } } }]),
+      ArchiveChunk.countDocuments({ 'embedding.0': { $exists: true } }),
+      Capsule.countDocuments(),
+      FamilyQuestion.countDocuments({ answer: { $ne: '' } }),
+      PublicStory.countDocuments(),
+      PaymentOrder.countDocuments({ status: 'paid' }),
+      PaymentOrder.countDocuments({ status: 'paid', kind: 'upgrade' }),
+      User.find({ createdAt: { $gte: new Date(now.getTime() - 6 * 7 * DAY) } }).select('createdAt lastActiveAt').lean(),
+      Family.find().select('_id name plan members').lean(),
+    ]);
+
+    const premiumIds = new Set((families as any[]).filter((family) => family.plan === 'premium').map((family) => String(family._id)));
+    const familyById = new Map((families as any[]).map((family) => [String(family._id), family]));
+    const usersWithMemory = new Set(usersWithMemoryIds.map(String)).size;
+    const trialsExpiring = (trialsExpiringRaw as any[])
+      .filter((user) => !premiumIds.has(String(user.familyId)))
+      .slice(0, 15)
+      .map((user) => ({
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        trialEndsAt: user.trialEndsAt,
+        familyName: familyById.get(String(user.familyId))?.name ?? '',
+      }));
+    const inactiveUsers = (inactiveRaw as any[])
+      .filter((user) => !premiumIds.has(String(user.familyId)) || true)
+      .slice(0, 15)
+      .map((user) => ({
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        lastActiveAt: user.lastActiveAt,
+        createdAt: user.createdAt,
+        familyName: familyById.get(String(user.familyId))?.name ?? '',
+      }));
+
+    // Weekly signup cohorts with recent activity (the closest proxy without event history).
+    const cohorts: Array<{ label: string; size: number; retained: number; rate: number }> = [];
+    for (let offset = 5; offset >= 0; offset -= 1) {
+      const start = new Date(now.getTime() - (offset + 1) * 7 * DAY);
+      const end = new Date(now.getTime() - offset * 7 * DAY);
+      const members = (recentSignups as any[]).filter((user) => {
+        const created = new Date(user.createdAt).getTime();
+        return created >= start.getTime() && created < end.getTime();
+      });
+      const retained = members.filter((user) => user.lastActiveAt && new Date(user.lastActiveAt).getTime() >= weekAgo.getTime()).length;
+      cohorts.push({
+        label: `${start.toLocaleDateString('en', { day: 'numeric', month: 'short' })}`,
+        size: members.length,
+        retained,
+        rate: members.length ? Math.round((retained / members.length) * 100) : 0,
+      });
+    }
+
+    const media = (mediaAgg as any[])[0] ?? { count: 0, bytes: 0 };
+    const funnel = [
+      { label: 'Accounts created', value: totalUsers },
+      { label: 'Wrote a first memory', value: usersWithMemory },
+      { label: 'Families with 2+ members', value: multiMemberFamilies },
+      { label: 'Received a guest contribution', value: guestSent },
+      { label: 'Upgraded to Premium', value: premiumFamilies },
+    ];
+
+    res.json({
+      active: { dau, wau, mau, totalUsers },
+      funnel,
+      cohorts,
+      features: {
+        voiceNotes,
+        guestInvites,
+        guestContributions,
+        walls,
+        publishedStories: approvedStories,
+        pendingStories: Math.max(0, publishedStoriesAll - approvedStories),
+        readyBooks,
+        mediaFiles: media.count,
+        mediaBytes: media.bytes,
+        archiveChunks,
+        capsules,
+        answeredQuestions,
+        familiesWithInvites,
+        paidOrders,
+        premiumUpgrades,
+      },
+      trialsExpiring,
+      inactiveUsers,
+      generatedAt: now.toISOString(),
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load platform analytics');
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Trust & safety: reports and public stories moderation              */
+/* ------------------------------------------------------------------ */
+
+adminRouter.get('/reports', async (req, res) => {
+  try {
+    const status = String(req.query.status ?? 'open');
+    const filter: Record<string, unknown> = {};
+    if (['open', 'resolved', 'dismissed'].includes(status)) filter.status = status;
+    const reports = await Report.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+    const storyIds = (reports as any[]).filter((report) => report.targetType === 'story').map((report) => report.targetId);
+    const stories = storyIds.length ? await PublicStory.find({ _id: { $in: storyIds } }).select('title status').lean() : [];
+    const storyMap = new Map((stories as any[]).map((story) => [String(story._id), story]));
+    res.json({
+      items: (reports as any[]).map((report) => ({
+        id: String(report._id),
+        targetType: report.targetType,
+        targetId: report.targetId,
+        targetTitle: storyMap.get(String(report.targetId))?.title ?? '',
+        targetStatus: storyMap.get(String(report.targetId))?.status ?? '',
+        reason: report.reason,
+        details: report.details,
+        reporterName: report.reporterName,
+        status: report.status,
+        resolution: report.resolution,
+        createdAt: toIso(report.createdAt),
+        resolvedAt: toIso(report.resolvedAt),
+      })),
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load reports');
+  }
+});
+
+adminRouter.patch('/reports/:id', async (req, res) => {
+  try {
+    const data = z
+      .object({
+        status: z.enum(['resolved', 'dismissed']),
+        resolution: z.string().max(400).optional(),
+        takeDown: z.boolean().optional(),
+      })
+      .parse(req.body ?? {});
+    const report = await Report.findById(req.params.id);
+    if (!report) throw new AdminError('Report not found', 404);
+    report.status = data.status;
+    report.resolution = data.resolution ?? '';
+    report.resolvedBy = req.adminEmail ?? '';
+    report.resolvedAt = new Date();
+    await report.save();
+    if (data.takeDown && report.targetType === 'story') {
+      await PublicStory.updateOne(
+        { _id: report.targetId as any },
+        { $set: { status: 'rejected', moderationNote: data.resolution || 'Removed after review', moderatedBy: req.adminEmail ?? '' } },
+      );
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    sendError(res, error, 'Could not update that report');
+  }
+});
+
+adminRouter.get('/stories', async (req, res) => {
+  try {
+    const status = String(req.query.status ?? '');
+    const filter: Record<string, unknown> = {};
+    if (['pending', 'approved', 'rejected'].includes(status)) filter.status = status;
+    const stories = await PublicStory.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+    res.json({
+      items: (stories as any[]).map((story) => ({
+        id: String(story._id),
+        title: story.title,
+        body: story.body,
+        excerpt: story.excerpt,
+        category: story.category,
+        authorName: story.authorName,
+        status: story.status,
+        moderationNote: story.moderationNote,
+        heartsCount: story.heartsCount,
+        views: story.views,
+        publishedAt: toIso(story.publishedAt),
+        createdAt: toIso(story.createdAt),
+      })),
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load public stories');
+  }
+});
+
+adminRouter.patch('/stories/:id', async (req, res) => {
+  try {
+    const data = z
+      .object({
+        status: z.enum(['pending', 'approved', 'rejected']).optional(),
+        moderationNote: z.string().max(400).optional(),
+      })
+      .parse(req.body ?? {});
+    const story = await PublicStory.findById(req.params.id);
+    if (!story) throw new AdminError('Story not found', 404);
+    if (data.status) {
+      story.status = data.status;
+      story.publishedAt = data.status === 'approved' ? story.publishedAt ?? new Date() : story.publishedAt;
+    }
+    if (data.moderationNote !== undefined) story.moderationNote = data.moderationNote;
+    story.moderatedBy = req.adminEmail ?? '';
+    await story.save();
+    res.json({ ok: true, status: story.status });
+  } catch (error) {
+    sendError(res, error, 'Could not update that story');
+  }
+});
+
+adminRouter.delete('/stories/:id', async (req, res) => {
+  try {
+    await PublicStory.deleteOne({ _id: req.params.id as any });
+    res.json({ ok: true });
+  } catch (error) {
+    sendError(res, error, 'Could not delete that story');
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Billing operations: subscriptions, coupons, invoices, refunds       */
+/* ------------------------------------------------------------------ */
+
+adminRouter.get('/subscriptions', async (_req, res) => {
+  try {
+    const subscriptions = await Subscription.find().sort({ createdAt: -1 }).limit(200).lean();
+    const familyIds = [...new Set((subscriptions as any[]).map((subscription) => String(subscription.family)))];
+    const families = await Family.find({ _id: { $in: familyIds } }).select('name plan').lean();
+    const familyMap = new Map((families as any[]).map((family) => [String(family._id), family]));
+    res.json({
+      items: (subscriptions as any[]).map((subscription) => ({
+        id: String(subscription._id),
+        familyName: familyMap.get(String(subscription.family))?.name ?? 'Deleted family',
+        familyPlan: familyMap.get(String(subscription.family))?.plan ?? 'free',
+        plan: subscription.plan,
+        status: subscription.status,
+        amount: subscription.amount,
+        currency: subscription.currency,
+        currentEnd: subscription.currentEnd,
+        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+        couponCode: subscription.couponCode,
+        razorpaySubscriptionId: subscription.razorpaySubscriptionId,
+        createdAt: subscription.createdAt,
+      })),
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load subscriptions');
+  }
+});
+
+adminRouter.post('/subscriptions/:id/cancel', async (req, res) => {
+  try {
+    const subscription = await Subscription.findById(req.params.id);
+    if (!subscription) throw new AdminError('Subscription not found', 404);
+    if (env.razorpayKeyId && env.razorpayKeySecret && subscription.status !== 'created') {
+      const basic = Buffer.from(`${env.razorpayKeyId}:${env.razorpayKeySecret}`).toString('base64');
+      const response = await fetch(`https://api.razorpay.com/v1/subscriptions/${subscription.razorpaySubscriptionId}/cancel`, {
+        method: 'POST',
+        headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cancel_at_cycle_end: 1 }),
+      });
+      if (!response.ok) {
+        const detail = (await response.json().catch(() => null)) as any;
+        throw new AdminError(detail?.error?.description ?? 'Razorpay could not cancel that subscription', 502);
+      }
+    }
+    subscription.cancelAtPeriodEnd = true;
+    await subscription.save();
+    await Family.updateOne({ _id: subscription.family }, { $set: { planStatus: 'cancelled' } });
+    res.json({ ok: true });
+  } catch (error) {
+    sendError(res, error, 'Could not cancel that subscription');
+  }
+});
+
+adminRouter.get('/coupons', async (_req, res) => {
+  try {
+    const coupons = await Coupon.find().sort({ createdAt: -1 }).limit(200).lean();
+    res.json({
+      items: (coupons as any[]).map((coupon) => ({
+        id: String(coupon._id),
+        code: coupon.code,
+        description: coupon.description,
+        percentOff: coupon.percentOff,
+        amountOffPaise: coupon.amountOffPaise,
+        maxRedemptions: coupon.maxRedemptions,
+        redeemed: coupon.redeemed,
+        expiresAt: coupon.expiresAt,
+        active: coupon.active,
+        createdAt: coupon.createdAt,
+      })),
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load coupons');
+  }
+});
+
+const couponSchema = z.object({
+  code: z.string().trim().min(2, 'Enter a coupon code').max(40),
+  description: z.string().trim().max(200).optional(),
+  percentOff: z.number().min(0).max(100).optional(),
+  amountOffPaise: z.number().min(0).optional(),
+  maxRedemptions: z.number().int().min(0).optional(),
+  expiresAt: z.string().optional().nullable(),
+  active: z.boolean().optional(),
+});
+
+adminRouter.post('/coupons', async (req, res) => {
+  try {
+    const data = couponSchema.parse(req.body ?? {});
+    const code = data.code.toUpperCase();
+    if (await Coupon.exists({ code })) throw new AdminError('A coupon with that code already exists', 409);
+    if (!data.percentOff && !data.amountOffPaise) throw new AdminError('Set a percent or amount discount');
+    const created = await Coupon.create({
+      code,
+      description: data.description ?? '',
+      percentOff: data.percentOff ?? 0,
+      amountOffPaise: data.amountOffPaise ?? 0,
+      maxRedemptions: data.maxRedemptions ?? 0,
+      expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+      active: data.active ?? true,
+    });
+    res.status(201).json({ item: created });
+  } catch (error) {
+    sendError(res, error, 'Could not create that coupon');
+  }
+});
+
+adminRouter.patch('/coupons/:id', async (req, res) => {
+  try {
+    const data = couponSchema.partial().parse(req.body ?? {});
+    const coupon = await Coupon.findById(req.params.id);
+    if (!coupon) throw new AdminError('Coupon not found', 404);
+    if (data.code) coupon.code = data.code.toUpperCase();
+    if (data.description !== undefined) coupon.description = data.description;
+    if (data.percentOff !== undefined) coupon.percentOff = data.percentOff;
+    if (data.amountOffPaise !== undefined) coupon.amountOffPaise = data.amountOffPaise;
+    if (data.maxRedemptions !== undefined) coupon.maxRedemptions = data.maxRedemptions;
+    if (data.expiresAt !== undefined) coupon.expiresAt = data.expiresAt ? new Date(data.expiresAt) : null;
+    if (data.active !== undefined) coupon.active = data.active;
+    await coupon.save();
+    res.json({ item: coupon });
+  } catch (error) {
+    sendError(res, error, 'Could not update that coupon');
+  }
+});
+
+adminRouter.delete('/coupons/:id', async (req, res) => {
+  try {
+    await Coupon.deleteOne({ _id: req.params.id as any });
+    res.json({ ok: true });
+  } catch (error) {
+    sendError(res, error, 'Could not delete that coupon');
+  }
+});
+
+adminRouter.get('/invoices', async (_req, res) => {
+  try {
+    const invoices = await Invoice.find().sort({ createdAt: -1 }).limit(200).lean();
+    const familyIds = [...new Set((invoices as any[]).map((invoice) => String(invoice.family)))];
+    const families = await Family.find({ _id: { $in: familyIds } }).select('name').lean();
+    const familyMap = new Map((families as any[]).map((family) => [String(family._id), family.name]));
+    res.json({
+      items: (invoices as any[]).map((invoice) => ({
+        id: String(invoice._id),
+        number: invoice.number,
+        familyName: familyMap.get(String(invoice.family)) ?? '—',
+        kind: invoice.kind,
+        status: invoice.status,
+        amount: invoice.amount,
+        currency: invoice.currency,
+        couponCode: invoice.couponCode,
+        paymentId: invoice.paymentId,
+        createdAt: invoice.createdAt,
+      })),
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load invoices');
+  }
+});
+
+adminRouter.post('/payments/:orderId/refund', async (req, res) => {
+  try {
+    if (!env.razorpayKeyId || !env.razorpayKeySecret) throw new AdminError('Razorpay is not configured', 503);
+    const order = await PaymentOrder.findOne({ orderId: req.params.orderId });
+    if (!order) throw new AdminError('Payment order not found', 404);
+    if (!order.paymentId) throw new AdminError('This order has no captured payment to refund', 400);
+    const data = z.object({ amount: z.number().int().min(1).optional(), notes: z.string().max(300).optional() }).parse(req.body ?? {});
+    const basic = Buffer.from(`${env.razorpayKeyId}:${env.razorpayKeySecret}`).toString('base64');
+    const response = await fetch(`https://api.razorpay.com/v1/payments/${order.paymentId}/refund`, {
+      method: 'POST',
+      headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...(data.amount ? { amount: data.amount } : {}),
+        ...(data.notes ? { notes: { reason: data.notes } } : {}),
+      }),
+    });
+    const payload = (await response.json().catch(() => null)) as any;
+    if (!response.ok) throw new AdminError(payload?.error?.description ?? 'Razorpay could not refund that payment', 502);
+    await Invoice.updateMany({ paymentId: order.paymentId }, { $set: { status: 'refunded' } });
+    order.status = 'created';
+    await order.save();
+    await recordAudit(
+      { email: req.adminEmail ?? '', name: req.adminName ?? '' },
+      { action: 'refund', entityType: 'payment', entityId: order.orderId, label: order.orderId, details: { refundId: payload?.id ?? '' }, method: 'POST', path: req.path },
+    );
+    res.json({ ok: true, refundId: payload?.id ?? '', message: 'Refund issued. The family will be downgraded when Razorpay confirms the refund.' });
+  } catch (error) {
+    sendError(res, error, 'Could not refund that payment');
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Announcements, broadcasts & feature flags                           */
+/* ------------------------------------------------------------------ */
+
+const announcementSchema = z.object({
+  title: z.string().trim().min(2, 'Add a title').max(140),
+  body: z.string().trim().max(1000).optional().default(''),
+  tone: z.enum(['info', 'success', 'warning']).optional().default('info'),
+  audience: z.enum(['all', 'free', 'premium', 'trial_expiring']).optional().default('all'),
+  active: z.boolean().optional().default(true),
+  startsAt: z.string().optional().nullable(),
+  endsAt: z.string().optional().nullable(),
+});
+
+adminRouter.get('/announcements', async (_req, res) => {
+  try {
+    const items = await Announcement.find().sort({ createdAt: -1 }).limit(50).lean();
+    res.json({ items: (items as any[]).map((item) => ({ ...item, id: String(item._id), _id: undefined })) });
+  } catch (error) {
+    sendError(res, error, 'Could not load announcements');
+  }
+});
+
+adminRouter.post('/announcements', async (req, res) => {
+  try {
+    const data = announcementSchema.parse(req.body ?? {});
+    const created = await Announcement.create({
+      ...data,
+      startsAt: data.startsAt ? new Date(data.startsAt) : null,
+      endsAt: data.endsAt ? new Date(data.endsAt) : null,
+      createdBy: req.adminEmail ?? '',
+    });
+    res.status(201).json({ item: { ...created.toObject(), id: String(created._id) } });
+  } catch (error) {
+    sendError(res, error, 'Could not create that announcement');
+  }
+});
+
+adminRouter.patch('/announcements/:id', async (req, res) => {
+  try {
+    const data = announcementSchema.partial().parse(req.body ?? {});
+    const update: Record<string, unknown> = { ...data };
+    if (data.startsAt !== undefined) update.startsAt = data.startsAt ? new Date(data.startsAt) : null;
+    if (data.endsAt !== undefined) update.endsAt = data.endsAt ? new Date(data.endsAt) : null;
+    const updated = await Announcement.findByIdAndUpdate(req.params.id, { $set: update }, { new: true });
+    if (!updated) throw new AdminError('Announcement not found', 404);
+    res.json({ item: { ...updated.toObject(), id: String(updated._id) } });
+  } catch (error) {
+    sendError(res, error, 'Could not update that announcement');
+  }
+});
+
+adminRouter.delete('/announcements/:id', async (req, res) => {
+  try {
+    await Announcement.deleteOne({ _id: req.params.id as any });
+    res.json({ ok: true });
+  } catch (error) {
+    sendError(res, error, 'Could not delete that announcement');
+  }
+});
+
+/** Email everyone in the selected audience (also used as a pure banner if sendEmail is false). */
+adminRouter.post('/announcements/:id/send', async (req, res) => {
+  try {
+    const sendEmail = Boolean((req.body as { sendEmail?: boolean })?.sendEmail);
+    const announcement = await Announcement.findById(req.params.id);
+    if (!announcement) throw new AdminError('Announcement not found', 404);
+    if (!sendEmail) return res.json({ ok: true, sent: 0, message: 'Announcement is active as an in-app banner.' });
+
+    const users = await User.find({ suspended: { $ne: true } }).select('name email familyId').lean();
+    const families = await Family.find().select('_id plan').lean();
+    const planByFamily = new Map((families as any[]).map((family) => [String(family._id), family.plan]));
+    const eligible = (users as any[]).filter((user) => {
+      const plan = planByFamily.get(String(user.familyId));
+      if (announcement.audience === 'premium') return plan === 'premium';
+      if (announcement.audience === 'free') return plan !== 'premium';
+      return true;
+    });
+    let sent = 0;
+    for (const user of eligible.slice(0, 5000)) {
+      if (!user.email) continue;
+      const ok = await sendBroadcastEmail(user.email, {
+        title: announcement.title,
+        body: announcement.body,
+        actionLabel: 'Open StoryBook',
+        actionUrl: `${env.appUrl}/dashboard`,
+      });
+      if (ok) sent += 1;
+    }
+    announcement.emailedCount += sent;
+    await announcement.save();
+    res.json({ ok: true, sent, eligible: eligible.length, message: `Email sent to ${sent} of ${eligible.length} people.` });
+  } catch (error) {
+    sendError(res, error, 'Could not send that announcement');
+  }
+});
+
+adminRouter.get('/flags', async (_req, res) => {
+  try {
+    const flags = await FeatureFlag.find().sort({ key: 1 }).lean();
+    res.json({
+      items: (flags as any[]).map((flag) => ({
+        id: String(flag._id),
+        key: flag.key,
+        label: flag.label,
+        description: flag.description,
+        enabled: flag.enabled,
+        rolloutPercent: flag.rolloutPercent ?? 0,
+        plans: flag.plans ?? [],
+        familyIds: flag.familyIds ?? [],
+        scheduledAt: flag.scheduledAt ?? null,
+        history: flag.history ?? [],
+        updatedAt: flag.updatedAt,
+        updatedBy: flag.updatedBy ?? '',
+      })),
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load feature flags');
+  }
+});
+
+adminRouter.post('/flags', async (req, res) => {
+  try {
+    const data = z
+      .object({
+        key: z.string().trim().regex(/^[a-z0-9_.-]{2,60}$/i, 'Use letters, numbers, dots, dashes or underscores'),
+        label: z.string().trim().min(2).max(120),
+        description: z.string().trim().max(400).optional().default(''),
+        enabled: z.boolean().optional(),
+        rolloutPercent: z.number().min(0).max(100).optional(),
+        plans: z.array(z.string().max(30)).max(10).optional(),
+        familyIds: z.array(z.string().max(40)).max(500).optional(),
+        scheduledAt: z.string().nullable().optional(),
+        killSwitch: z.boolean().optional(),
+      })
+      .parse(req.body ?? {});
+    const key = data.key.toLowerCase();
+    const existing = await FeatureFlag.findOne({ key });
+    const changes: string[] = [];
+    if (!existing) changes.push(`created (enabled=${Boolean(data.enabled)})`);
+    else {
+      if (data.enabled !== undefined && data.enabled !== existing.enabled) changes.push(`enabled: ${existing.enabled} → ${data.enabled}`);
+      if (data.rolloutPercent !== undefined && data.rolloutPercent !== existing.rolloutPercent) changes.push(`rollout: ${existing.rolloutPercent}% → ${data.rolloutPercent}%`);
+      if (data.plans !== undefined && JSON.stringify(data.plans) !== JSON.stringify(existing.plans)) changes.push(`plans: [${existing.plans.join(',')}] → [${data.plans.join(',')}]`);
+      if (data.familyIds !== undefined && JSON.stringify(data.familyIds) !== JSON.stringify(existing.familyIds)) changes.push(`targeted families: ${existing.familyIds.length} → ${data.familyIds.length}`);
+      if (data.scheduledAt !== undefined) changes.push(data.scheduledAt ? `scheduled for ${new Date(data.scheduledAt).toISOString()}` : 'schedule cleared');
+    }
+    if (data.killSwitch) changes.push('KILL SWITCH — disabled for everyone');
+    const update: Record<string, unknown> = {
+      label: data.label,
+      description: data.description,
+      updatedBy: req.adminEmail ?? '',
+    };
+    if (data.killSwitch) {
+      update.enabled = false;
+      update.rolloutPercent = 0;
+      update.scheduledAt = null;
+    } else {
+      if (data.enabled !== undefined) update.enabled = data.enabled;
+      if (data.rolloutPercent !== undefined) update.rolloutPercent = data.rolloutPercent;
+      if (data.plans !== undefined) update.plans = data.plans;
+      if (data.familyIds !== undefined) update.familyIds = data.familyIds;
+      if (data.scheduledAt !== undefined) update.scheduledAt = data.scheduledAt ? new Date(data.scheduledAt) : null;
+    }
+    const flag = await FeatureFlag.findOneAndUpdate(
+      { key },
+      {
+        $set: update,
+        $setOnInsert: { key },
+        ...(changes.length
+          ? { $push: { history: { $each: [{ at: new Date(), by: req.adminEmail ?? '', change: changes.join('; ').slice(0, 300) }], $slice: -30 } } }
+          : {}),
+      },
+      { upsert: true, new: true },
+    );
+    res.json({
+      item: {
+        id: String(flag._id),
+        key: flag.key,
+        label: flag.label,
+        description: flag.description,
+        enabled: flag.enabled,
+        rolloutPercent: flag.rolloutPercent,
+        plans: flag.plans,
+        familyIds: flag.familyIds,
+        scheduledAt: flag.scheduledAt,
+        history: flag.history ?? [],
+      },
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not save that feature flag');
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Operations & support tools                                         */
+/* ------------------------------------------------------------------ */
+
+adminRouter.post('/users/:id/reset-password', async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) throw new AdminError('User not found', 404);
+    const temporary = `SB-${crypto.randomBytes(4).toString('hex')}`;
+    user.passwordHash = await bcrypt.hash(temporary, 10);
+    user.sessionVersion = Number(user.sessionVersion ?? 0) + 1;
+    await user.save();
+    if (redis.status === 'ready') await redis.del(`session:${String(user._id)}`).catch(() => undefined);
+    res.json({ ok: true, temporaryPassword: temporary, message: `Share this temporary password with ${user.name} securely.` });
+  } catch (error) {
+    sendError(res, error, 'Could not reset that password');
+  }
+});
+
+adminRouter.post('/users/:id/notes', async (req, res) => {
+  try {
+    const { note } = z.object({ note: z.string().trim().min(1, 'Write a note first').max(1000) }).parse(req.body ?? {});
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { $push: { supportNotes: { by: req.adminEmail ?? 'Support', note, createdAt: new Date() } } },
+      { new: true },
+    ).select('name supportNotes');
+    if (!user) throw new AdminError('User not found', 404);
+    res.json({
+      ok: true,
+      notes: (user.supportNotes ?? []).map((item: any) => ({ id: String(item._id), by: item.by, note: item.note, createdAt: item.createdAt })),
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not add that support note');
+  }
+});
+
+adminRouter.post('/users/:id/trial', async (req, res) => {
+  try {
+    const { days } = z.object({ days: z.number().int().min(1).max(365) }).parse(req.body ?? {});
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { $set: { trialEndsAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000) } },
+      { new: true },
+    ).select('name email trialEndsAt');
+    if (!user) throw new AdminError('User not found', 404);
+    res.json({ ok: true, trialEndsAt: user.trialEndsAt });
+  } catch (error) {
+    sendError(res, error, 'Could not extend that trial');
+  }
+});
+
+adminRouter.get('/ops', async (_req, res) => {
+  try {
+    const [failedBooks, compilingBooks, media, orphanMedia, guestPending, wallPending, openReports, subscriptions, archiveChunks, voiceNotes, couponCount, flagCount, announcementCount, recentInvoiceAgg] = await Promise.all([
+      Book.find({ status: 'failed' }).sort({ updatedAt: -1 }).limit(20).select('title error updatedAt pages').lean(),
+      Book.countDocuments({ status: 'compiling' }),
+      MediaAsset.aggregate([{ $group: { _id: '$kind', count: { $sum: 1 }, bytes: { $sum: '$bytes' } } }]),
+      findOrphanMedia(),
+      GuestContribution.countDocuments({ invite: { $ne: null }, status: 'pending' }),
+      GuestContribution.countDocuments({ wall: { $ne: null }, status: 'pending' }),
+      Report.countDocuments({ status: 'open' }),
+      Subscription.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+      ArchiveChunk.countDocuments({ 'embedding.0': { $exists: true } }),
+      VoiceNote.countDocuments(),
+      Coupon.countDocuments(),
+      FeatureFlag.countDocuments(),
+      Announcement.countDocuments({ active: true }),
+      Invoice.aggregate([{ $match: { status: 'paid' } }, { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } }]),
+    ]);
+    res.json({
+      failedBooks: (failedBooks as any[]).map((book) => ({ id: String(book._id), title: book.title, error: book.error, updatedAt: book.updatedAt })),
+      compilingBooks,
+      media: (media as any[]).map((row) => ({ kind: row._id, count: row.count, bytes: row.bytes })),
+      orphanMediaCount: orphanMedia.length,
+      pending: { guestContributions: guestPending, wallPosts: wallPending, openReports },
+      subscriptions: (subscriptions as any[]).map((row) => ({ status: row._id, count: row.count })),
+      archiveChunks,
+      voiceNotes,
+      couponCount,
+      flagCount,
+      activeAnnouncements: announcementCount,
+      revenue: (recentInvoiceAgg as any[])[0] ?? { total: 0, count: 0 },
+      integrations: {
+        ai: Boolean(env.openaiApiKey || env.geminiApiKey),
+        email: isEmailConfigured(),
+        payments: Boolean(env.razorpayKeyId && env.razorpayKeySecret),
+        webhook: Boolean(env.razorpayWebhookSecret),
+        push: Boolean(env.vapidPublicKey && env.vapidPrivateKey),
+        redis: redis.status,
+      },
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load operations health');
+  }
+});
+
+adminRouter.post('/ops/reindex', async (req, res) => {
+  try {
+    const limit = Math.min(200, Math.max(1, Number((req.body as { limit?: number })?.limit) || 100));
+    const families = await Family.find().sort({ createdAt: -1 }).limit(limit).select('_id name').lean();
+    let indexed = 0;
+    let processed = 0;
+    for (const family of families as any[]) {
+      try {
+        const result = await reindexFamily(String(family._id));
+        indexed += result.indexed;
+        processed += 1;
+      } catch {
+        // Skip families that fail (for example when the provider is rate-limited).
+      }
+    }
+    res.json({ ok: true, families: processed, indexed, message: `Reindexed ${indexed} archive entries across ${processed} families.` });
+  } catch (error) {
+    sendError(res, error, 'Could not reindex family archives');
+  }
+});
+
+adminRouter.post('/ops/cleanup-media', async (req, res) => {
+  try {
+    const orphans = await findOrphanMedia();
+    for (const asset of orphans) await deleteMediaAsset(asset).catch(() => undefined);
+    res.json({ ok: true, removed: orphans.length });
+  } catch (error) {
+    sendError(res, error, 'Could not clean up missing media');
+  }
+});
+
+/** GDPR-style export of one family (admin-initiated). */
+adminRouter.get('/families/:id/export', async (req, res) => {
+  try {
+    const family = await Family.findById(req.params.id);
+    if (!family) throw new AdminError('Family not found', 404);
+    const [memories, lovedOnes, albums, timelines, capsules, questions, voiceNotes, assets] = await Promise.all([
+      Memory.find({ family: family._id }).lean(),
+      LovedOne.find({ family: family._id }).lean(),
+      Album.find({ family: family._id }).lean(),
+      Timeline.find({ family: family._id }).lean(),
+      Capsule.find({ family: family._id }).lean(),
+      FamilyQuestion.find({ family: family._id }).lean(),
+      VoiceNote.find({ family: family._id }).lean(),
+      MediaAsset.find({ family: family._id }).lean(),
+    ]);
+    const entries: ZipEntry[] = [
+      { name: 'family.json', data: JSON.stringify({ name: family.name, plan: family.plan, createdAt: family.createdAt, exportedAt: new Date().toISOString() }, null, 2) },
+      { name: 'memories.json', data: JSON.stringify(memories, null, 2) },
+      { name: 'voice-notes.json', data: JSON.stringify(voiceNotes, null, 2) },
+      { name: 'loved-ones.json', data: JSON.stringify(lovedOnes, null, 2) },
+      { name: 'albums.json', data: JSON.stringify(albums, null, 2) },
+      { name: 'timelines.json', data: JSON.stringify(timelines, null, 2) },
+      { name: 'capsules.json', data: JSON.stringify(capsules, null, 2) },
+      { name: 'questions.json', data: JSON.stringify(questions, null, 2) },
+    ];
+    for (const asset of assets) {
+      const buffer = await fsReadMedia(asset);
+      if (buffer) entries.push({ name: `media/${String(asset._id)}.${asset.mimeType.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'bin'}`, data: buffer });
+    }
+    const zip = buildZip(entries);
+    const filename = `family-export-${family.name.replace(/[^\w-]+/g, '-').slice(0, 40) || 'family'}.zip`;
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(zip);
+  } catch (error) {
+    sendError(res, error, 'Could not export that family');
+  }
+});
+
+async function fsReadMedia(asset: any) {
+  return readMediaBuffer(asset);
+}
+
+/** Guest contribution moderation queue across all families. */
+adminRouter.get('/moderation/contributions', async (req, res) => {
+  try {
+    const status = String(req.query.status ?? 'pending');
+    const filter: Record<string, unknown> = {};
+    if (['pending', 'approved', 'rejected'].includes(status)) filter.status = status;
+    const items = await GuestContribution.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+    const familyIds = [...new Set((items as any[]).map((item) => String(item.family)))];
+    const families = await Family.find({ _id: { $in: familyIds } }).select('name').lean();
+    const familyMap = new Map((families as any[]).map((family) => [String(family._id), family.name]));
+    res.json({
+      items: (items as any[]).map((item) => ({
+        id: String(item._id),
+        familyName: familyMap.get(String(item.family)) ?? '—',
+        kind: item.kind,
+        contributorName: item.contributorName,
+        body: item.body,
+        transcript: item.transcript,
+        audio: item.audio,
+        photos: item.photos,
+        status: item.status,
+        wall: item.wall ? String(item.wall) : null,
+        invite: item.invite ? String(item.invite) : null,
+        createdAt: item.createdAt,
+      })),
+    });
+  } catch (error) {
+    sendError(res, error, 'Could not load moderation queue');
+  }
+});
+
+registerAdminExtras(adminRouter);
+

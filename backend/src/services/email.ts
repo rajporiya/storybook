@@ -1,5 +1,16 @@
+import crypto from 'node:crypto';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from '../config/env.js';
+import { EmailLog } from '../models/EmailLog.js';
+
+export type EmailMeta = {
+  kind?: string;
+  userId?: string | null;
+  familyId?: string | null;
+  campaignId?: string | null;
+};
+
+export type EmailAttachment = { filename: string; content: Buffer | string; contentType?: string };
 
 let transporter: Transporter | null | undefined;
 
@@ -44,23 +55,62 @@ export function escapeHtml(value: string) {
     .replace(/'/g, '&#039;');
 }
 
-export async function sendEmail(input: { to: string; subject: string; text: string; html: string }): Promise<boolean> {
+export async function sendEmail(input: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  attachments?: EmailAttachment[];
+  meta?: EmailMeta;
+}): Promise<boolean> {
+  const kind = input.meta?.kind ?? 'transactional';
+  let logId: any = null;
+  const trackingToken = crypto.randomBytes(12).toString('hex');
+  try {
+    const log = await EmailLog.create({
+      to: input.to.toLowerCase(),
+      subject: input.subject.slice(0, 300),
+      kind,
+      status: 'pending',
+      text: String(input.text ?? '').slice(0, 12000),
+      userId: input.meta?.userId ?? null,
+      familyId: input.meta?.familyId ?? null,
+      campaignId: input.meta?.campaignId ?? null,
+      trackingToken,
+    });
+    logId = log._id;
+  } catch {
+    // Delivery logging is best-effort and must never block sending.
+  }
+  const markLog = async (update: Record<string, unknown>) => {
+    if (!logId) return;
+    await EmailLog.updateOne({ _id: logId }, { $set: update }).catch(() => undefined);
+  };
+
   const mailer = getTransporter();
   if (!mailer) {
     console.info(`[email] skipped "${input.subject}" to ${input.to} (SMTP is not configured)`);
+    await markLog({ status: 'skipped' });
     return false;
   }
+  const html =
+    kind === 'campaign'
+      ? `${input.html}<img src="${env.appUrl.replace(/\/$/, '')}/api/public/email/open/${trackingToken}" width="1" height="1" alt="" style="display:none;width:1px;height:1px;opacity:0" />`
+      : input.html;
   try {
     await mailer.sendMail({
       from: env.emailFrom,
       to: input.to,
       subject: input.subject,
       text: input.text,
-      html: input.html,
+      html,
+      attachments: input.attachments,
     });
+    await markLog({ status: 'sent' });
     return true;
   } catch (error) {
     console.warn(`[email] failed to send "${input.subject}" to ${input.to}`, error);
+    await markLog({ status: 'failed', error: String((error as Error)?.message ?? error).slice(0, 500) });
     return false;
   }
 }
@@ -214,5 +264,64 @@ export async function sendDigestEmail(
       .map((memory) => `- ${memory.title} (${memory.authorName || 'A family member'})`)
       .join('\n')}\n\nRead them here: ${opts.url}`,
     html: emailLayout({ title: 'This week in your family', body, actionLabel: 'Open StoryBook', actionUrl: opts.url }),
+  });
+}
+
+export async function sendPasswordResetEmail(to: string, opts: { name: string; resetUrl: string }): Promise<boolean> {
+  const body = `
+    <p style="margin:0 0 12px">Hi ${escapeHtml(opts.name)}, we received a request to reset your StoryBook password.</p>
+    <p style="margin:0 0 12px">This link works once and expires in 30 minutes. If you didn't ask for it, you can safely ignore this email.</p>`;
+  return sendEmail({
+    to,
+    subject: 'Reset your StoryBook password',
+    text: `Reset your StoryBook password (expires in 30 minutes): ${opts.resetUrl}`,
+    html: emailLayout({ title: 'Reset your password', body, actionLabel: 'Choose a new password', actionUrl: opts.resetUrl }),
+  });
+}
+
+export async function sendVerificationEmail(to: string, opts: { name: string; verifyUrl: string }): Promise<boolean> {
+  const body = `
+    <p style="margin:0 0 12px">Hi ${escapeHtml(opts.name)}, please confirm your email address so we know where to send family updates.</p>
+    <p style="margin:0 0 12px">This link expires in 24 hours.</p>`;
+  return sendEmail({
+    to,
+    subject: 'Confirm your email for StoryBook',
+    text: `Confirm your StoryBook email: ${opts.verifyUrl}`,
+    html: emailLayout({ title: 'Confirm your email', body, actionLabel: 'Verify email', actionUrl: opts.verifyUrl }),
+  });
+}
+
+export async function sendSubscriptionEmail(
+  to: string,
+  opts: { name: string; familyName: string; heading: string; message: string; actionLabel?: string; actionUrl?: string },
+): Promise<boolean> {
+  const body = `<p style="margin:0 0 12px">Hi ${escapeHtml(opts.name)},</p><p style="margin:0 0 12px">${escapeHtml(opts.message)}</p>`;
+  return sendEmail({
+    to,
+    subject: `${opts.familyName}: ${opts.heading}`,
+    text: `${opts.message}${opts.actionUrl ? `\n\n${opts.actionUrl}` : ''}`,
+    html: emailLayout({ title: opts.heading, body, actionLabel: opts.actionLabel, actionUrl: opts.actionUrl }),
+  });
+}
+
+export async function sendBroadcastEmail(
+  to: string,
+  opts: {
+    title: string;
+    body: string;
+    actionLabel?: string;
+    actionUrl?: string;
+    meta?: EmailMeta;
+    attachments?: EmailAttachment[];
+  },
+): Promise<boolean> {
+  const body = `<p style="margin:0 0 12px">${escapeHtml(opts.body).replace(/\n/g, '<br/>')}</p>`;
+  return sendEmail({
+    to,
+    subject: opts.title,
+    text: `${opts.title}\n\n${opts.body}${opts.actionUrl ? `\n\n${opts.actionUrl}` : ''}`,
+    html: emailLayout({ title: opts.title, body, actionLabel: opts.actionLabel, actionUrl: opts.actionUrl }),
+    meta: { kind: 'campaign', ...(opts.meta ?? {}) },
+    attachments: opts.attachments,
   });
 }

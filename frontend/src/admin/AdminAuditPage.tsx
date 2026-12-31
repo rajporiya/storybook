@@ -27,6 +27,8 @@ type AuditItem = {
   entityId: string;
   label: string;
   details: Record<string, unknown>;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
   method: string;
   path: string;
   statusCode: number;
@@ -47,7 +49,52 @@ const ACTION_LABELS: Record<string, string> = {
   rebuild: 'Rebuilt book',
   share: 'Changed sharing',
   answer: 'Answered',
+  refund: 'Issued refund',
+  reset_password: 'Reset password',
+  extend_trial: 'Extended trial',
+  support_note: 'Support note',
+  approve: 'Approved',
+  reject: 'Rejected',
+  replay: 'Replayed webhook',
 };
+
+function formatValue(value: unknown) {
+  if (value === undefined) return '—';
+  if (value === null) return 'null';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
+
+function diffRows(item: AuditItem) {
+  if (!item.before && !item.after) return [];
+  const before = item.before ?? {};
+  const after = item.after ?? {};
+  const keys = Array.from(new Set([...Object.keys(before), ...Object.keys(after)]));
+  return keys
+    .filter((key) => formatValue(before[key]) !== formatValue(after[key]))
+    .map((key) => ({ key, before: formatValue(before[key]), after: formatValue(after[key]) }));
+}
+
+function downloadAuditCsv(params: { from: string; to: string; adminEmail: string }) {
+  const query = new URLSearchParams({ format: 'csv' });
+  if (params.from) query.set('from', params.from);
+  if (params.to) query.set('to', params.to);
+  if (params.adminEmail) query.set('adminEmail', params.adminEmail);
+  const token = window.localStorage.getItem('zippix.admin.token');
+  return fetch(`/api/admin/audit-log?${query.toString()}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    .then(async (response) => {
+      if (!response.ok) throw new Error('Could not export the audit log');
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+}
 
 function actionLabel(action: string) {
   return ACTION_LABELS[action] ?? action.replace(/_/g, ' ');
@@ -83,13 +130,21 @@ export function AdminAuditPage() {
   const [actionFilter, setActionFilter] = useState('all');
   const [entityFilter, setEntityFilter] = useState('all');
   const [page, setPage] = useState(1);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [adminFilter, setAdminFilter] = useState('');
+  const [expandedId, setExpandedId] = useState('');
 
   const load = useCallback(
     async (quiet = false) => {
       if (quiet) setRefreshing(true);
       else setLoading(true);
       try {
-        const payload = await adminApi<{ items: AuditItem[] }>('/audit-log');
+        const params = new URLSearchParams();
+        if (fromDate) params.set('from', fromDate);
+        if (toDate) params.set('to', toDate);
+        if (adminFilter.trim()) params.set('adminEmail', adminFilter.trim());
+        const payload = await adminApi<{ items: AuditItem[] }>(`/audit-log${params.toString() ? `?${params.toString()}` : ''}`);
         setItems(payload.items);
         setError('');
       } catch (err: any) {
@@ -106,12 +161,13 @@ export function AdminAuditPage() {
         setRefreshing(false);
       }
     },
-    [navigate, toast],
+    [navigate, toast, fromDate, toDate, adminFilter],
   );
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    const timer = window.setTimeout(() => void load(), 200);
+    return () => window.clearTimeout(timer);
+  }, [fromDate, toDate, adminFilter, load]);
 
   const actions = useMemo(() => Array.from(new Set(items.map((item) => item.action))).sort(), [items]);
   const entities = useMemo(() => Array.from(new Set(items.map((item) => item.entityType))).sort(), [items]);
@@ -245,6 +301,20 @@ export function AdminAuditPage() {
             {filtered.length !== items.length ? `${filtered.length} matching entries` : `${items.length} entries`}
           </span>
         </div>
+        <div className="feat-row" style={{ margin: '10px 0 4px' }}>
+          <label className="feat-label" style={{ maxWidth: 160 }}>From<input className="feat-input" type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} /></label>
+          <label className="feat-label" style={{ maxWidth: 160 }}>To<input className="feat-input" type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} /></label>
+          <label className="feat-label" style={{ maxWidth: 230 }}>Admin email<input className="feat-input" value={adminFilter} onChange={(event) => { setAdminFilter(event.target.value); setPage(1); }} placeholder="Filter by admin email" /></label>
+          <button
+            type="button"
+            className="adm-button adm-button-ghost"
+            onClick={() => {
+              void downloadAuditCsv({ from: fromDate, to: toDate, adminEmail: adminFilter.trim() }).catch((err) => toast(err instanceof Error ? err.message : 'Export failed', 'error'));
+            }}
+          >
+            Export CSV
+          </button>
+        </div>
 
         {visible.length === 0 ? (
           <AdminEmpty
@@ -271,6 +341,8 @@ export function AdminAuditPage() {
               <tbody>
                 {visible.map((item) => {
                   const summary = detailSummary(item.details);
+                  const diff = diffRows(item);
+                  const expanded = expandedId === item.id;
                   return (
                     <tr key={item.id}>
                       <td>
@@ -303,6 +375,31 @@ export function AdminAuditPage() {
                         ) : (
                           <span className="adm-muted">—</span>
                         )}
+                        {item.before || item.after ? (
+                          <div style={{ marginTop: 6 }}>
+                            <button type="button" className="adm-button adm-button-ghost" onClick={() => setExpandedId(expanded ? '' : item.id)}>
+                              {expanded ? 'Hide diff' : `View diff${diff.length ? ` (${diff.length})` : ''}`}
+                            </button>
+                            {expanded ? (
+                              diff.length ? (
+                                <table className="feat-table" style={{ marginTop: 8 }}>
+                                  <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+                                  <tbody>
+                                    {diff.map((row) => (
+                                      <tr key={row.key}>
+                                        <td><strong>{row.key}</strong></td>
+                                        <td style={{ color: '#be123c', wordBreak: 'break-word' }}>{row.before}</td>
+                                        <td style={{ color: '#047857', wordBreak: 'break-word' }}>{row.after}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              ) : (
+                                <p className="feat-muted" style={{ margin: '6px 0 0' }}>No scalar field changes were captured for this record.</p>
+                              )
+                            ) : null}
+                          </div>
+                        ) : null}
                       </td>
                     </tr>
                   );

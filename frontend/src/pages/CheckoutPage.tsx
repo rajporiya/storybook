@@ -4,12 +4,17 @@ import { PageSection, StaticShell } from './static/StaticShell';
 import { useAppStore } from '../store/useAppStore';
 import './checkout.css';
 
+type PlanKey = 'lifetime' | 'monthly' | 'yearly';
+
 type PaymentConfig = {
   configured: boolean;
   keyId: string;
   amount: number;
   currency: string;
+  plans?: Record<string, { amount: number; currency: string; label: string }>;
 };
+
+type AppliedCoupon = { code: string; discountPaise: number; finalAmount: number };
 
 type Session = {
   name: string;
@@ -19,7 +24,8 @@ type Session = {
 };
 
 type RazorpaySuccess = {
-  razorpay_order_id: string;
+  razorpay_order_id?: string;
+  razorpay_subscription_id?: string;
   razorpay_payment_id: string;
   razorpay_signature: string;
 };
@@ -30,11 +36,12 @@ type RazorpayFailure = {
 
 type RazorpayOptions = {
   key: string;
-  amount: number;
+  amount?: number;
   currency: string;
   name: string;
   description?: string;
-  order_id: string;
+  order_id?: string;
+  subscription_id?: string;
   prefill?: { name?: string; email?: string };
   theme?: { color?: string };
   handler: (response: RazorpaySuccess) => void;
@@ -135,6 +142,11 @@ export function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [plan, setPlan] = useState<PlanKey>('monthly');
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState('');
   const verifyingRef = useRef(false);
 
   useEffect(() => {
@@ -227,6 +239,37 @@ export function CheckoutPage() {
     [navigate, setUser],
   );
 
+  const effectivePlan: PlanKey = session ? plan : 'lifetime';
+  const baseAmount = config ? config.plans?.[effectivePlan]?.amount ?? config.amount : 0;
+  const currency = config?.currency ?? 'INR';
+  const payable = coupon ? coupon.finalAmount : baseAmount;
+  const priceLabel = config ? formatMoney(payable, currency) : '…';
+  const planLabel = effectivePlan === 'yearly' ? 'a year' : effectivePlan === 'monthly' ? 'a month' : 'once, for life';
+  const testMode = Boolean(config?.keyId?.startsWith('rzp_test_'));
+
+  const applyCoupon = async () => {
+    if (!couponInput.trim() || couponBusy || !config) return;
+    setCouponBusy(true);
+    setCouponError('');
+    try {
+      const response = await fetch('/api/payments/validate-coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: couponInput.trim(), plan: effectivePlan }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { valid?: boolean; code?: string; discountPaise?: number; finalAmount?: number; error?: string }
+        | null;
+      if (!response.ok || !payload?.valid) throw new Error(payload?.error ?? 'That coupon code is not valid.');
+      setCoupon({ code: payload.code ?? couponInput.trim().toUpperCase(), discountPaise: payload.discountPaise ?? 0, finalAmount: payload.finalAmount ?? baseAmount });
+    } catch (err) {
+      setCoupon(null);
+      setCouponError(err instanceof Error ? err.message : 'That coupon code is not valid.');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
   const startPayment = async (event?: FormEvent) => {
     event?.preventDefault();
     if (busy) return;
@@ -263,6 +306,7 @@ export function CheckoutPage() {
       body = { name: name.trim(), email: email.trim(), password };
       if (familyName.trim()) body.familyName = familyName.trim();
     }
+    if (coupon) body.couponCode = coupon.code;
 
     setBusy(true);
     try {
@@ -274,23 +318,25 @@ export function CheckoutPage() {
         if (token) headers.Authorization = `Bearer ${token}`;
       }
 
-      const res = await fetch('/api/payments/order', {
+      const useSubscription = Boolean(session) && effectivePlan !== 'lifetime';
+      const res = await fetch(useSubscription ? '/api/payments/subscribe' : '/api/payments/order', {
         method: 'POST',
         headers,
-        body: JSON.stringify(body),
+        body: JSON.stringify(useSubscription ? { plan: effectivePlan, ...(coupon ? { couponCode: coupon.code } : {}) } : body),
       });
       const payload: unknown = await res.json().catch(() => null);
       if (!res.ok) throw new Error(errorMessage(payload, 'Could not start the payment. Please try again.'));
 
       const order = payload as {
         orderId?: string;
+        subscriptionId?: string;
         amount?: number;
         currency?: string;
         keyId?: string;
         prefill?: { name?: string; email?: string };
       };
       const RazorpayCtor = window.Razorpay;
-      if (!order.orderId || !order.amount || !order.currency || !order.keyId || !RazorpayCtor) {
+      if ((useSubscription ? !order.subscriptionId : !order.orderId) || !order.amount || !order.currency || !order.keyId || !RazorpayCtor) {
         throw new Error('The payment service returned an invalid response. Please try again.');
       }
 
@@ -299,8 +345,10 @@ export function CheckoutPage() {
         amount: order.amount,
         currency: order.currency,
         name: 'StoryBook',
-        description: 'Premium plan — whole family, billed monthly',
-        order_id: order.orderId,
+        description: useSubscription
+          ? `Premium plan — ${effectivePlan === 'yearly' ? 'billed yearly' : 'billed monthly'}`
+          : 'Premium plan — lifetime access',
+        ...(useSubscription ? { subscription_id: order.subscriptionId } : { order_id: order.orderId }),
         prefill: {
           name: order.prefill?.name ?? session?.name ?? name.trim(),
           email: order.prefill?.email ?? session?.email ?? email.trim(),
@@ -335,9 +383,6 @@ export function CheckoutPage() {
       setError(err instanceof Error ? err.message : 'Could not start the payment. Please try again.');
     }
   };
-
-  const priceLabel = config ? formatMoney(config.amount, config.currency) : '…';
-  const testMode = Boolean(config?.keyId?.startsWith('rzp_test_'));
 
   return (
     <StaticShell
@@ -403,6 +448,49 @@ export function CheckoutPage() {
                   <strong>{session.email}</strong>
                 </div>
 
+                <div className="feat-kinds" role="tablist" aria-label="Billing plan" style={{ margin: '14px 0' }}>
+                  {(['monthly', 'yearly', 'lifetime'] as PlanKey[]).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      role="tab"
+                      aria-selected={plan === option}
+                      className={`feat-kind${plan === option ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setPlan(option);
+                        setCoupon(null);
+                        setCouponError('');
+                      }}
+                    >
+                      {option === 'monthly'
+                        ? `Monthly · ${formatMoney(config?.plans?.monthly?.amount ?? config?.amount ?? 0, currency)}`
+                        : option === 'yearly'
+                          ? `Yearly · ${formatMoney(config?.plans?.yearly?.amount ?? config?.amount ?? 0, currency)} (save)`
+                          : `Lifetime · ${formatMoney(config?.plans?.lifetime?.amount ?? config?.amount ?? 0, currency)}`}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="feat-row" style={{ marginBottom: 12 }}>
+                  <input
+                    className="feat-input"
+                    style={{ maxWidth: 220 }}
+                    placeholder="Coupon or gift code"
+                    value={couponInput}
+                    onChange={(event) => setCouponInput(event.target.value.toUpperCase())}
+                    aria-label="Coupon code"
+                  />
+                  <button type="button" className="feat-btn feat-btn-sm" onClick={() => void applyCoupon()} disabled={couponBusy || !couponInput.trim()}>
+                    {couponBusy ? 'Checking…' : 'Apply code'}
+                  </button>
+                  {coupon ? (
+                    <button type="button" className="feat-btn feat-btn-sm feat-btn-ghost" onClick={() => { setCoupon(null); setCouponInput(''); }}>
+                      Remove {coupon.code} · save {formatMoney(coupon.discountPaise, currency)}
+                    </button>
+                  ) : null}
+                </div>
+                {couponError ? <p className="checkout-notice is-error" role="alert">{couponError}</p> : null}
+
                 {error ? (
                   <p className="checkout-notice is-error" role="alert">
                     {error}
@@ -420,12 +508,18 @@ export function CheckoutPage() {
                     className="anc-btn-primary anc-btn-shadow checkout-submit"
                     disabled={busy || !config?.configured}
                   >
-                    {busy ? 'Processing…' : `Upgrade for ${priceLabel} a month`}
+                    {busy ? 'Processing…' : `Upgrade for ${priceLabel} ${planLabel}`}
                     <span className="anc-arrow-tile" aria-hidden="true">
                       →
                     </span>
                   </button>
-                  <span className="contact-form-hint">Billed monthly · Cancel anytime</span>
+                  <span className="contact-form-hint">
+                    {effectivePlan === 'lifetime'
+                      ? 'One-time payment · lifetime access'
+                      : effectivePlan === 'yearly'
+                        ? 'Billed yearly · cancel anytime'
+                        : 'Billed monthly · cancel anytime'}
+                  </span>
                 </div>
                 {testMode ? (
                   <p className="checkout-test-note">
@@ -515,6 +609,27 @@ export function CheckoutPage() {
                   </span>
                 </label>
 
+                <div className="feat-row" style={{ margin: '10px 0' }}>
+                  <input
+                    className="feat-input"
+                    style={{ maxWidth: 220 }}
+                    placeholder="Coupon code (optional)"
+                    value={couponInput}
+                    onChange={(event) => setCouponInput(event.target.value.toUpperCase())}
+                    aria-label="Coupon code"
+                  />
+                  <button type="button" className="feat-btn feat-btn-sm" onClick={() => void applyCoupon()} disabled={couponBusy || !couponInput.trim()}>
+                    {couponBusy ? 'Checking…' : 'Apply code'}
+                  </button>
+                  {coupon ? (
+                    <span className="feat-chip is-green">{coupon.code} · save {formatMoney(coupon.discountPaise, currency)}</span>
+                  ) : null}
+                </div>
+                {couponError ? <p className="checkout-notice is-error" role="alert">{couponError}</p> : null}
+                <p className="checkout-card-lead" style={{ fontSize: 13 }}>
+                  New accounts start with lifetime Premium. Already have an account? <a href="/login">Log in</a> to choose monthly or yearly billing instead.
+                </p>
+
                 {error ? (
                   <p className="checkout-notice is-error" role="alert">
                     {error}
@@ -556,7 +671,7 @@ export function CheckoutPage() {
               <span className="checkout-kicker">StoryBook Premium</span>
               <div className="checkout-price-row">
                 <strong>{priceLabel}</strong>
-                <span>a month, for the whole family</span>
+                <span>{planLabel}, for the whole family</span>
               </div>
               <ul className="checkout-features">
                 {premiumFeatures.map((feature) => (

@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
+import { isSessionActive, touchSession } from '../services/security.js';
 
 declare global {
   namespace Express {
@@ -16,6 +17,7 @@ export type AuthedRequest = Pick<Request, 'userId'>;
 type UserToken = {
   sub?: string;
   sessionVersion?: number;
+  sid?: string;
 };
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -50,7 +52,16 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       res.status(401).json({ error: 'Your session has expired. Please log in again.', code: 'SESSION_REVOKED' });
       return;
     }
+    if (decoded.sid) {
+      const active = await isSessionActive(decoded.sid);
+      if (!active) {
+        res.status(401).json({ error: 'This device has been signed out. Please log in again.', code: 'SESSION_REVOKED' });
+        return;
+      }
+      touchSession(decoded.sid);
+    }
     req.userId = String(decoded.sub);
+    void User.updateOne({ _id: decoded.sub }, { $set: { lastActiveAt: new Date() } }).catch(() => undefined);
     next();
   } catch {
     res.status(500).json({ error: 'Could not verify your session. Please try again.' });

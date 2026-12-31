@@ -6,6 +6,8 @@ import { Timeline } from '../models/Timeline.js';
 import { Capsule } from '../models/Capsule.js';
 import { LibraryPhoto } from '../models/LibraryPhoto.js';
 import { ChatMessage } from '../models/ChatMessage.js';
+import { VoiceNote } from '../models/VoiceNote.js';
+import { MediaAsset } from '../models/MediaAsset.js';
 import { User } from '../models/User.js';
 
 export const MB = 1024 * 1024;
@@ -140,6 +142,8 @@ export async function getUserStorageMap(userIds: Types.ObjectId[]): Promise<Map<
     sumByField(Timeline, 'createdBy', timelineBytes(), matchFor('createdBy')),
     sumByField(Capsule, 'createdBy', arrayStrBytes('$photos'), matchFor('createdBy')),
     sumByField(ChatMessage, 'sender', strBytes('$media'), matchFor('sender')),
+    sumByField(VoiceNote, 'owner', strBytes('$audio'), matchFor('owner')),
+    sumByField(MediaAsset, 'owner', { $ifNull: ['$bytes', 0] }, matchFor('owner')),
   ]);
   return mergeMaps(maps);
 }
@@ -156,6 +160,8 @@ export async function getFamilyStorageMap(familyIds?: Types.ObjectId[]): Promise
     sumByField(Timeline, 'family', timelineBytes(), match),
     sumByField(Capsule, 'family', arrayStrBytes('$photos'), match),
     sumByField(ChatMessage, 'family', strBytes('$media'), match),
+    sumByField(VoiceNote, 'family', strBytes('$audio'), match),
+    sumByField(MediaAsset, 'family', { $ifNull: ['$bytes', 0] }, match),
   ]);
   return mergeMaps(maps);
 }
@@ -253,6 +259,8 @@ export async function getLargestMedia(limit = 10): Promise<MediaUsageItem[]> {
     topMedia(Timeline, 'timeline', '$title', timelineBytes(), 'createdBy', limit),
     topMedia(Capsule, 'capsule', '$title', arrayStrBytes('$photos'), 'createdBy', limit),
     topMedia(ChatMessage, 'chat', { $ifNull: ['$senderName', 'Chat photo'] }, strBytes('$media'), 'sender', limit),
+    topMedia(VoiceNote, 'voice', '$title', strBytes('$audio'), 'owner', limit),
+    topMedia(MediaAsset, 'media', { $ifNull: ['$filename', 'Media file'] }, { $ifNull: ['$bytes', 0] }, 'owner', limit),
   ]);
   return results
     .flat()

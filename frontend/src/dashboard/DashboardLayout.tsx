@@ -13,6 +13,7 @@ import {
 import { DashboardContext, type ComposerPrefill } from './context';
 import { MemoryComposer } from './MemoryComposer';
 import { Avatar, Modal, Spinner } from './components';
+import { connectRealtime, disconnectRealtime } from './realtime';
 import {
   ArrowRightIcon,
   BellIcon,
@@ -62,7 +63,25 @@ export function DashboardLayout() {
   const notificationIds = useRef<Set<string>>(new Set());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [trialBlocked, setTrialBlocked] = useState(false);
+  const [announcements, setAnnouncements] = useState<{ id: string; title: string; body: string; tone: string }[]>([]);
+  const [dismissedAnnouncements, setDismissedAnnouncements] = useState<Set<string>>(new Set());
+  const [impersonation, setImpersonation] = useState<{ name: string; email: string; expiresAt: number } | null>(() => {
+    try {
+      const raw = window.localStorage.getItem('zippix.admin.impersonating');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed?.expiresAt || parsed.expiresAt < Date.now()) {
+        window.localStorage.removeItem('zippix.admin.impersonating');
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  });
+  const [impersonationNow, setImpersonationNow] = useState(Date.now());
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const notificationHandlerRef = useRef<((payload: AppNotification) => void) | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -112,6 +131,13 @@ export function DashboardLayout() {
     void loadNotifications();
   }, [loadNotifications, dataVersion]);
 
+  const receiveNotification = useCallback((item: AppNotification) => {
+    if (!item?.id || notificationIds.current.has(item.id)) return;
+    notificationIds.current.add(item.id);
+    setNotifications((current) => [item, ...current].slice(0, 20));
+    if (!item.read) setUnreadCount((count) => count + 1);
+  }, []);
+
   useEffect(() => {
     if (typeof EventSource === 'undefined') return;
     const token = getToken();
@@ -120,11 +146,7 @@ export function DashboardLayout() {
     const source = new EventSource(`/api/notifications/stream?token=${encodeURIComponent(token)}`);
     const onNotification = (event: MessageEvent) => {
       try {
-        const item = JSON.parse(event.data) as AppNotification;
-        if (notificationIds.current.has(item.id)) return;
-        notificationIds.current.add(item.id);
-        setNotifications((current) => [item, ...current].slice(0, 20));
-        if (!item.read) setUnreadCount((count) => count + 1);
+        receiveNotification(JSON.parse(event.data) as AppNotification);
       } catch {
         // Ignore malformed events.
       }
@@ -135,7 +157,59 @@ export function DashboardLayout() {
       source.removeEventListener('notification', onNotification as EventListener);
       source.close();
     };
+  }, [receiveNotification]);
+
+  // Socket.IO: live notifications, presence and collaboration events (instead of SSE polling only).
+  useEffect(() => {
+    const socket = connectRealtime();
+    if (!socket) return;
+    notificationHandlerRef.current = (payload: AppNotification) => {
+      receiveNotification(payload);
+    };
+    socket.on('notification', notificationHandlerRef.current);
+    return () => {
+      if (notificationHandlerRef.current) socket.off('notification', notificationHandlerRef.current);
+    };
+  }, [receiveNotification]);
+
+  useEffect(() => {
+    return () => {
+      disconnectRealtime();
+    };
   }, []);
+
+  // Announcements: dashboard banner fetched once per session refresh.
+  useEffect(() => {
+    let active = true;
+    api<{ announcements: { id: string; title: string; body: string; tone: string }[] }>('/family/announcements')
+      .then((payload) => {
+        if (active) setAnnouncements(payload.announcements ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [dataVersion]);
+
+  // Web Share Target: if the PWA was launched with shared text, open the composer prefilled.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !overview) return;
+    const params = new URLSearchParams(window.location.search);
+    const sharedText = params.get('shareText');
+    const sharedTitle = params.get('shareTitle');
+    const sharedUrl = params.get('shareUrl');
+    if (!sharedText && !sharedTitle && !sharedUrl) return;
+    setComposerPrefill({
+      title: sharedTitle ?? undefined,
+      body: [sharedTitle, sharedText, sharedUrl].filter(Boolean).join('\n\n').slice(0, 4000),
+    });
+    setComposerOpen(true);
+    params.delete('shareText');
+    params.delete('shareTitle');
+    params.delete('shareUrl');
+    const query = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+  }, [overview]);
 
   const openNotification = useCallback(async (item: AppNotification) => {
     if (!item.read) {
@@ -210,9 +284,25 @@ export function DashboardLayout() {
       invite: 'Invite family',
       settings: 'Settings',
       whatsapp: 'WhatsApp',
+      voice: 'Voice Story Studio',
+      archive: 'Ask my archive',
+      events: 'Event walls',
     };
     document.title = `${titles[label] ?? 'My Family'} | StoryBook`;
   }, [pathname]);
+
+  useEffect(() => {
+    if (!impersonation) return;
+    const timer = window.setInterval(() => setImpersonationNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [impersonation]);
+
+  const exitImpersonation = useCallback(async () => {
+    window.localStorage.removeItem('zippix.admin.impersonating');
+    clearToken();
+    setImpersonation(null);
+    window.location.assign('/admin/users');
+  }, []);
 
   const signOut = useCallback(async () => {
     try {
@@ -220,6 +310,7 @@ export function DashboardLayout() {
     } catch {
       // signing out locally still matters
     }
+    window.localStorage.removeItem('zippix.admin.impersonating');
     clearToken();
     await navigate({ to: '/login', replace: true });
   }, [navigate]);
@@ -240,12 +331,15 @@ export function DashboardLayout() {
     const myFamily: NavItem[] = [
       { label: 'Our Family', to: '/dashboard/our-family', icon: HomeIcon },
       { label: 'Memories', to: '/dashboard/memories', icon: FamilyIcon, badge: overview?.stats.memories },
+      { label: 'Voice studio', to: '/dashboard/voice', icon: MessageIcon, badge: overview?.stats.voiceNotes },
       { label: 'Photos', to: '/dashboard/photos', icon: PhotosIcon },
       { label: 'Loved ones', to: '/dashboard/loved-ones', icon: HeartIcon },
       { label: 'Timelines', to: '/dashboard/timeline', icon: TimelineIcon },
       { label: 'Capsules', to: '/dashboard/capsules', icon: CapsuleIcon },
       { label: 'Library', to: '/dashboard/library', icon: LibraryIcon },
       { label: 'Questions', to: '/dashboard/questions', icon: QuestionIcon },
+      { label: 'Event walls', to: '/dashboard/events', icon: CalendarIcon },
+      { label: 'Ask my archive', to: '/dashboard/archive', icon: SparkleIcon },
       { label: 'WhatsApp', to: '/dashboard/whatsapp', icon: MessageIcon },
       { label: 'Memory book', to: '/dashboard/memory-book', icon: BookIcon },
     ];
@@ -306,6 +400,23 @@ export function DashboardLayout() {
       }}
     >
       <div className="dash-shell">
+        {impersonation ? (
+          <div
+            role="alert"
+            style={{
+              position: 'fixed', top: 0, left: 0, right: 0, zIndex: 5000, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap',
+              background: '#7c2d12', color: '#fff7ed', padding: '8px 14px', fontSize: 13, fontWeight: 600, boxShadow: '0 6px 18px rgba(15,23,42,0.25)',
+            }}
+          >
+            <span>
+              Support session: you are viewing <strong>{overview.me.name}</strong> ({overview.me.email}) as an administrator
+              {impersonation.expiresAt ? ` · ${Math.max(0, Math.round((impersonation.expiresAt - impersonationNow) / 60000))} min left` : ''} · every action is on this user’s account.
+            </span>
+            <button type="button" onClick={() => void exitImpersonation()} style={{ border: '1px solid #fed7aa', background: '#fff7ed', color: '#7c2d12', borderRadius: 999, padding: '4px 12px', fontWeight: 700, cursor: 'pointer' }}>
+              Exit to admin
+            </button>
+          </div>
+        ) : null}
         <div className="dash-ambient" aria-hidden="true">
           <span className="dash-ambient-pink" />
           <span className="dash-ambient-blue" />
@@ -460,7 +571,22 @@ export function DashboardLayout() {
             ) : null}
           </header>
 
-          <main className="dash-content">
+          <main className={`dash-content${pathname.startsWith('/dashboard/whatsapp') ? ' dash-content-wa' : ''}`}>
+            {announcements
+              .filter((item) => !dismissedAnnouncements.has(item.id))
+              .slice(0, 2)
+              .map((item) => (
+                <div key={item.id} className={`feat-banner${item.tone === 'warning' ? ' is-warning' : item.tone === 'success' ? ' is-success' : ''}`} role="status">
+                  <span><strong>{item.title}</strong>{item.body ? ` — ${item.body}` : ''}</span>
+                  <button
+                    type="button"
+                    aria-label="Dismiss announcement"
+                    onClick={() => setDismissedAnnouncements((current) => new Set(current).add(item.id))}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
             <Outlet />
           </main>
 
@@ -580,6 +706,18 @@ function notificationIcon(type: AppNotification['type']) {
       return <BookIcon size={17} />;
     case 'chat':
       return <MessageIcon size={17} />;
+    case 'guest':
+    case 'member':
+      return <UsersIcon size={17} />;
+    case 'wall':
+    case 'reminder':
+      return <CalendarIcon size={17} />;
+    case 'story':
+      return <StoriesIcon size={17} />;
+    case 'subscription':
+    case 'milestone':
+    case 'system':
+      return <SparkleIcon size={17} />;
     default:
       return <FamilyIcon size={17} />;
   }

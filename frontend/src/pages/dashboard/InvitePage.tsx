@@ -3,6 +3,7 @@ import { api, formatDate } from '../../dashboard/api';
 import { useDashboard } from '../../dashboard/context';
 import { Avatar, PageHeader } from '../../dashboard/components';
 import { CheckIcon } from '../../dashboard/icons';
+import { GuestInvitesPanel } from './GuestInvitesPanel';
 
 export function InvitePage() {
   const { overview, refresh, toast } = useDashboard();
@@ -173,6 +174,8 @@ export function InvitePage() {
           </section>
         </aside>
       </div>
+
+      {canAddMembers ? <GuestInvitesPanel /> : null}
     </div>
   );
 }

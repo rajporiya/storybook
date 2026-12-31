@@ -1,4 +1,5 @@
-import type { BookChapter, BookMemory, BookPerson, BookSections } from './book.js';
+import type { BookChapter, BookMemory, BookPerson, BookSections, BookVoiceNote } from './book.js';
+import { qrMatrix } from './qr.js';
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -244,6 +245,23 @@ class PdfBook {
     if (this.y + height > PAGE_H - MARGIN) this.addPage();
   }
 
+  /** Vector QR code: crisp at any print size, no embedded bitmap needed. */
+  qr(text: string, x: number, top: number, size: number, light: Rgb = WHITE, dark: Rgb = INK) {
+    const { size: modules, data } = qrMatrix(text);
+    const cell = size / modules;
+    this.rect(x, top, size, size, light);
+    const commands: string[] = [`${rgb(dark)} rg`];
+    for (let row = 0; row < modules; row += 1) {
+      for (let col = 0; col < modules; col += 1) {
+        if (!data[row * modules + col]) continue;
+        const left = x + col * cell;
+        const bottom = PAGE_H - top - (row + 1) * cell;
+        commands.push(`${n(left)} ${n(bottom)} ${n(cell + 0.3)} ${n(cell + 0.3)} re f`);
+      }
+    }
+    this.push(commands.join(' '));
+  }
+
   image(dataUrl: string, maxWidth = CONTENT_W, maxHeight = 180) {
     const match = /^data:image\/jpe?g;base64,([\s\S]+)$/i.exec(String(dataUrl ?? '').trim());
     if (!match) return 0;
@@ -390,7 +408,7 @@ class PdfBook {
   }
 }
 
-function drawCover(pdf: PdfBook, sections: BookSections) {
+function drawCover(pdf: PdfBook, sections: BookSections, shareUrl?: string) {
   pdf.rect(0, 0, PAGE_W, PAGE_H, ACCENT);
   pdf.circle(PAGE_W - 40, 110, 160, [0.37, 0.35, 0.93]);
   pdf.circle(30, PAGE_H - 50, 120, [0.25, 0.23, 0.79]);
@@ -419,6 +437,20 @@ function drawCover(pdf: PdfBook, sections: BookSections) {
     });
   }
 
+  if (shareUrl) {
+    const cardSize = 98;
+    const cardLeft = PAGE_W - MARGIN - cardSize;
+    const cardTop = PAGE_H - 268;
+    pdf.rect(cardLeft, cardTop, cardSize, cardSize, WHITE);
+    pdf.qr(shareUrl, cardLeft + 9, cardTop + 9, cardSize - 18, WHITE, INK);
+    pdf.text('Scan for voices & audio', cardLeft + cardSize / 2, cardTop + cardSize + 13, {
+      size: 8,
+      font: 'F2',
+      color: [0.88, 0.9, 1],
+      align: 'center',
+    });
+  }
+
   pdf.line(MARGIN, PAGE_H - 150, MARGIN + 72, PAGE_H - 150, 2.2, WHITE);
   pdf.text(sections.familyName, MARGIN, PAGE_H - 122, { size: 12.5, font: 'F2', color: WHITE });
   pdf.text(sections.generatedAt, MARGIN, PAGE_H - 103, { size: 10, color: [0.83, 0.85, 1] });
@@ -431,7 +463,7 @@ function drawCover(pdf: PdfBook, sections: BookSections) {
   pdf.addPage();
 }
 
-function drawForeword(pdf: PdfBook, sections: BookSections) {
+function drawForeword(pdf: PdfBook, sections: BookSections, shareUrl?: string) {
   pdf.y = MARGIN + 34;
   pdf.text('A NOTE BEFORE YOU BEGIN', MARGIN, pdf.y, { size: 9, font: 'F2', color: ACCENT });
   pdf.y += 18;
@@ -448,7 +480,7 @@ function drawForeword(pdf: PdfBook, sections: BookSections) {
   const stats = [
     { value: sections.stats.memories, label: sections.stats.memories === 1 ? 'memory' : 'memories' },
     { value: sections.stats.chapters, label: sections.stats.chapters === 1 ? 'chapter' : 'chapters' },
-    { value: sections.stats.photos, label: sections.stats.photos === 1 ? 'photo' : 'photos' },
+    { value: sections.stats.photos + sections.stats.voiceNotes, label: 'photos & voices' },
   ];
   const column = CONTENT_W / stats.length;
   stats.forEach((item, index) => {
@@ -483,6 +515,23 @@ function drawForeword(pdf: PdfBook, sections: BookSections) {
     pdf.text('Foreword shaped by the family AI assistant', MARGIN, pdf.y, { size: 8, color: SOFT });
   }
 
+  if (shareUrl && (sections.voiceNotes?.length ?? 0) > 0) {
+    const cardTop = PAGE_H - 205;
+    pdf.rect(MARGIN, cardTop, CONTENT_W, 96, PANEL);
+    pdf.qr(shareUrl, MARGIN + 12, cardTop + 10, 76, WHITE, INK);
+    pdf.text('Hear the voices in this book', MARGIN + 104, cardTop + 34, { size: 13, font: 'F2', color: ACCENT });
+    pdf.text(
+      `${sections.voiceNotes.length} ${sections.voiceNotes.length === 1 ? 'voice note is' : 'voice notes are'} woven into these pages.`,
+      MARGIN + 104,
+      cardTop + 54,
+      { size: 10, color: MUTED },
+    );
+    pdf.text('Scan with your phone camera to listen and read along.', MARGIN + 104, cardTop + 72, {
+      size: 9.5,
+      color: SOFT,
+    });
+  }
+
   pdf.addPage();
 }
 
@@ -505,6 +554,18 @@ function drawContents(pdf: PdfBook, sections: BookSections) {
     pdf.text('Q&A', MARGIN, pdf.y, { size: 10, font: 'F2', color: ACCENT });
     pdf.text('Questions & Answers', MARGIN + 36, pdf.y, { size: 13, font: 'F2', color: PAPER });
     pdf.text(`${sections.questions.length} answers`, PAGE_W - MARGIN, pdf.y, {
+      size: 9,
+      color: SOFT,
+      align: 'right',
+    });
+    pdf.y += 28;
+  }
+
+  if (sections.voiceNotes?.length) {
+    pdf.ensure(34);
+    pdf.text('VOICE', MARGIN, pdf.y, { size: 10, font: 'F2', color: ACCENT });
+    pdf.text('The voices', MARGIN + 36, pdf.y, { size: 13, font: 'F2', color: PAPER });
+    pdf.text(`${sections.voiceNotes.length} recordings`, PAGE_W - MARGIN, pdf.y, {
       size: 9,
       color: SOFT,
       align: 'right',
@@ -551,7 +612,7 @@ function drawMemory(pdf: PdfBook, memory: BookMemory) {
   pdf.y += 18;
 }
 
-function drawChapter(pdf: PdfBook, chapter: BookChapter, index: number) {
+function drawChapter(pdf: PdfBook, chapter: BookChapter, index: number, shareUrl?: string) {
   pdf.addPage();
   pdf.y = MARGIN + 20;
   pdf.text(`CHAPTER ${String(index + 1).padStart(2, '0')}`, MARGIN, pdf.y, {
@@ -561,19 +622,74 @@ function drawChapter(pdf: PdfBook, chapter: BookChapter, index: number) {
   });
   pdf.y += 18;
 
-  pdf.paragraph(chapter.title, { size: 30, lineHeight: 36, font: 'F2', color: INK, after: 10 });
-  pdf.paragraph(chapter.intro, { size: 12.2, lineHeight: 19.5, font: 'F3', color: MUTED, after: 6 });
+  const hasQr = Boolean(shareUrl);
+  const textWidth = hasQr ? CONTENT_W - 78 : CONTENT_W;
+  if (shareUrl) {
+    const qrTop = MARGIN + 26;
+    pdf.qr(`${shareUrl}#chapter-${index}`, PAGE_W - MARGIN - 64, qrTop, 64, WHITE, INK);
+    pdf.text('Listen here', PAGE_W - MARGIN - 32, qrTop + 76, {
+      size: 7.5,
+      font: 'F2',
+      color: SOFT,
+      align: 'center',
+    });
+  }
+
+  pdf.paragraph(chapter.title, { size: 30, lineHeight: 36, font: 'F2', color: INK, after: 10, width: textWidth });
+  pdf.paragraph(chapter.intro, { size: 12.2, lineHeight: 19.5, font: 'F3', color: MUTED, after: 6, width: textWidth });
 
   if (chapter.aiIntro) {
     pdf.text('Introduced by the family AI assistant', MARGIN, pdf.y, { size: 8, color: SOFT });
     pdf.y += 12;
   }
 
+  if (hasQr) pdf.ensure(36);
   pdf.y += 8;
   pdf.line(MARGIN, pdf.y, PAGE_W - MARGIN, pdf.y, 1, LINE);
   pdf.y += 24;
 
   chapter.memories.forEach((memory) => drawMemory(pdf, memory));
+}
+
+function drawVoiceNotes(pdf: PdfBook, voiceNotes: BookVoiceNote[], shareUrl?: string) {
+  pdf.addPage();
+  pdf.y = MARGIN + 20;
+  pdf.text('HEARD IN THEIR OWN WORDS', MARGIN, pdf.y, { size: 9, font: 'F2', color: ACCENT });
+  pdf.y += 18;
+  pdf.paragraph('The voices', { size: 30, lineHeight: 36, font: 'F2', color: INK, after: 10 });
+  pdf.paragraph(
+    'Some stories are best heard. Scan a code with a phone camera to listen to the recording while you read along.',
+    { size: 12, lineHeight: 19, font: 'F3', color: MUTED, after: 20 },
+  );
+
+  for (const note of voiceNotes) {
+    pdf.ensure(150);
+    const top = pdf.y;
+    if (shareUrl) {
+      pdf.qr(`${shareUrl}#voice-${note.id}`, PAGE_W - MARGIN - 70, top, 70, WHITE, INK);
+      pdf.text('Scan to listen', PAGE_W - MARGIN - 35, top + 82, {
+        size: 7.5,
+        font: 'F2',
+        color: SOFT,
+        align: 'center',
+      });
+    }
+    pdf.paragraph(note.title, { size: 14.5, lineHeight: 20, font: 'F2', color: PAPER, after: 2, width: CONTENT_W - 86 });
+    const meta = [note.speaker, note.date].filter(Boolean).join('  ·  ');
+    if (meta) {
+      pdf.text(meta, MARGIN, pdf.y, { size: 8.8, color: SOFT });
+      pdf.y += 16;
+    }
+    pdf.paragraph(note.transcript.slice(0, 1400), {
+      size: 10.6,
+      lineHeight: 16,
+      color: [0.17, 0.2, 0.27],
+      after: 8,
+      width: CONTENT_W - 86,
+    });
+    pdf.line(MARGIN, pdf.y, PAGE_W - MARGIN, pdf.y, 0.7, [0.9, 0.91, 0.94]);
+    pdf.y += 20;
+  }
 }
 
 function drawQuestions(pdf: PdfBook, sections: BookSections) {
@@ -648,7 +764,7 @@ function drawLovedOnes(pdf: PdfBook, sections: BookSections) {
   sections.lovedOnes.forEach((person) => drawPerson(pdf, person));
 }
 
-function drawClosing(pdf: PdfBook, sections: BookSections) {
+function drawClosing(pdf: PdfBook, sections: BookSections, shareUrl?: string) {
   pdf.addPage();
   pdf.circle(PAGE_W / 2, PAGE_H / 2 - 40, 120, [0.94, 0.95, 1]);
   pdf.text('Kept with love by the', PAGE_W / 2, PAGE_H / 2 - 20, {
@@ -668,6 +784,15 @@ function drawClosing(pdf: PdfBook, sections: BookSections) {
     color: SOFT,
     align: 'center',
   });
+  if (shareUrl) {
+    pdf.qr(shareUrl, PAGE_W / 2 - 40, PAGE_H / 2 + 88, 80, WHITE, INK);
+    pdf.text('Scan to open the audio edition', PAGE_W / 2, PAGE_H / 2 + 186, {
+      size: 9,
+      font: 'F2',
+      color: MUTED,
+      align: 'center',
+    });
+  }
   pdf.text('Made with StoryBook', PAGE_W / 2, PAGE_H - MARGIN - 10, {
     size: 9,
     font: 'F2',
@@ -676,17 +801,148 @@ function drawClosing(pdf: PdfBook, sections: BookSections) {
   });
 }
 
-export function renderBookPdf(sections: BookSections): { buffer: Buffer; pages: number } {
+export function renderBookPdf(sections: BookSections, options: { shareUrl?: string } = {}): { buffer: Buffer; pages: number } {
   const pdf = new PdfBook();
+  const shareUrl = options.shareUrl;
 
-  drawCover(pdf, sections);
-  drawForeword(pdf, sections);
+  drawCover(pdf, sections, shareUrl);
+  drawForeword(pdf, sections, shareUrl);
   drawContents(pdf, sections);
-  sections.chapters.forEach((chapter, index) => drawChapter(pdf, chapter, index));
+  sections.chapters.forEach((chapter, index) => drawChapter(pdf, chapter, index, shareUrl));
+  if (sections.voiceNotes?.length) drawVoiceNotes(pdf, sections.voiceNotes, shareUrl);
   if (sections.questions.length) drawQuestions(pdf, sections);
   if (sections.lovedOnes.length) drawLovedOnes(pdf, sections);
-  drawClosing(pdf, sections);
+  drawClosing(pdf, sections, shareUrl);
 
   pdf.finalize();
   return { buffer: pdf.build(sections), pages: pdf.pageCount };
+}
+
+/** Small KPI report PDF used by scheduled admin reports. */
+export function renderKpiPdf(input: { title: string; subtitle?: string; generatedAt: string; rows: Array<{ label: string; value: string }> }): Buffer {
+  const pdf = new PdfBook();
+  pdf.rect(0, 0, PAGE_W, 150, ACCENT);
+  pdf.text('S T O R Y B O O K   ·   P L A T F O R M   R E P O R T', MARGIN, 62, { size: 8, font: 'F2', color: [0.83, 0.85, 1] });
+  pdf.text(input.title, MARGIN, 100, { size: 24, font: 'F2', color: WHITE });
+  pdf.text(input.generatedAt, MARGIN, 126, { size: 10, color: [0.88, 0.9, 1] });
+  pdf.y = 186;
+  if (input.subtitle) {
+    pdf.paragraph(input.subtitle, { size: 11.5, lineHeight: 18, color: MUTED, after: 16 });
+  }
+  const columns = 2;
+  const gap = 18;
+  const cardW = (CONTENT_W - gap) / columns;
+  const cardH = 62;
+  for (let index = 0; index < input.rows.length; index += columns) {
+    pdf.ensure(cardH + 12);
+    const top = pdf.y;
+    for (let col = 0; col < columns; col += 1) {
+      const row = input.rows[index + col];
+      if (!row) continue;
+      const x = MARGIN + col * (cardW + gap);
+      pdf.rect(x, top, cardW, cardH, PANEL);
+      pdf.rect(x, top, 4, cardH, ACCENT);
+      pdf.text(row.label.toUpperCase(), x + 16, top + 20, { size: 7.5, font: 'F2', color: MUTED });
+      pdf.text(row.value, x + 16, top + 44, { size: 17, font: 'F2', color: INK });
+    }
+    pdf.y = top + cardH + 14;
+  }
+  pdf.ensure(34);
+  pdf.text('Generated by StoryBook admin', PAGE_W - MARGIN, PAGE_H - MARGIN, { size: 8, color: SOFT, align: 'right' });
+  pdf.finalize();
+  return pdf.build({ title: input.title, familyName: 'StoryBook' } as BookSections);
+}
+
+export type TreePdfNode = {
+  id: string;
+  name: string;
+  relation: string;
+  memories: number;
+  voiceNotes: number;
+  isOwner: boolean;
+};
+
+export type TreePdfEdge = { from: string; to: string; label: string };
+
+export function renderTreePdf(data: {
+  title: string;
+  familyName: string;
+  generatedAt: string;
+  nodes: TreePdfNode[];
+  edges: TreePdfEdge[];
+}): Buffer {
+  const pdf = new PdfBook();
+  const owner = data.nodes.find((node) => node.isOwner) ?? data.nodes[0];
+  const others = data.nodes.filter((node) => node.id !== owner?.id);
+
+  pdf.rect(0, 0, PAGE_W, PAGE_H, ACCENT);
+  pdf.circle(PAGE_W - 50, 120, 150, [0.37, 0.35, 0.93]);
+  pdf.text('S T O R Y B O O K   ·   F A M I L Y   T R E E', MARGIN, 110, { size: 8, font: 'F2', color: [0.83, 0.85, 1] });
+  pdf.y = 170;
+  pdf.paragraph(data.title, { size: 34, lineHeight: 40, font: 'F2', color: WHITE, after: 14, width: CONTENT_W - 80 });
+  pdf.paragraph(`${data.nodes.length} family members · Generated ${data.generatedAt}`, {
+    size: 12,
+    lineHeight: 18,
+    color: [0.88, 0.9, 1],
+    after: 8,
+  });
+  pdf.addPage();
+
+  pdf.y = MARGIN + 20;
+  pdf.text('HEAD OF THE FAMILY', MARGIN, pdf.y, { size: 9, font: 'F2', color: ACCENT });
+  pdf.y += 16;
+
+  if (owner) {
+    const boxW = 260;
+    const boxLeft = (PAGE_W - boxW) / 2;
+    pdf.rect(boxLeft, pdf.y, boxW, 74, [0.94, 0.95, 1]);
+    pdf.text(owner.name, PAGE_W / 2, pdf.y + 30, { size: 18, font: 'F2', color: ACCENT, align: 'center' });
+    pdf.text(`${owner.relation} · ${owner.memories} memories · ${owner.voiceNotes} voice notes`, PAGE_W / 2, pdf.y + 52, {
+      size: 9.5,
+      color: MUTED,
+      align: 'center',
+    });
+    pdf.y += 96;
+  }
+
+  pdf.text('BRANCHES', MARGIN, pdf.y, { size: 9, font: 'F2', color: ACCENT });
+  pdf.y += 16;
+
+  const columns = 2;
+  const gap = 16;
+  const cardW = (CONTENT_W - gap) / columns;
+  const cardH = 68;
+  const startX = MARGIN;
+
+  for (let index = 0; index < others.length; index += columns) {
+    pdf.ensure(cardH + 14);
+    const rowTop = pdf.y;
+    for (let col = 0; col < columns; col += 1) {
+      const node = others[index + col];
+      if (!node) continue;
+      const x = startX + col * (cardW + gap);
+      pdf.rect(x, rowTop, cardW, cardH, PANEL);
+      pdf.rect(x, rowTop, 4, cardH, ACCENT);
+      pdf.text(node.name, x + 16, rowTop + 24, { size: 13, font: 'F2', color: PAPER });
+      pdf.text(node.relation, x + 16, rowTop + 42, { size: 9, font: 'F2', color: ACCENT });
+      pdf.text(`${node.memories} memories · ${node.voiceNotes} voice notes`, x + 16, rowTop + 57, {
+        size: 8.5,
+        color: SOFT,
+      });
+      // Connector line up towards the head of the family.
+      pdf.line(x + cardW / 2, rowTop - 8, x + cardW / 2, rowTop, 1, LINE);
+    }
+    pdf.y = rowTop + cardH + 16;
+  }
+
+  pdf.ensure(40);
+  pdf.y += 8;
+  pdf.line(MARGIN, pdf.y, PAGE_W - MARGIN, pdf.y, 0.7, LINE);
+  pdf.y += 16;
+  pdf.text('Kept with love by the', MARGIN, pdf.y, { size: 9.5, font: 'F3', color: MUTED });
+  pdf.text(data.familyName, MARGIN, pdf.y + 20, { size: 14, font: 'F2', color: ACCENT });
+  pdf.text('Made with StoryBook', PAGE_W - MARGIN, pdf.y + 20, { size: 9, font: 'F2', color: SOFT, align: 'right' });
+
+  pdf.finalize();
+  return pdf.build({ title: data.title, familyName: data.familyName } as BookSections);
 }

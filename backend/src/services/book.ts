@@ -5,6 +5,8 @@ import { FamilyQuestion, type IFamilyQuestion } from '../models/FamilyQuestion.j
 import { familyMembers } from '../routes/family-helpers.js';
 import type { BookGroupBy, IBookOptions } from '../models/Book.js';
 import { aiProvider, completeChat, type ChatMessage } from './ai.js';
+import { VoiceNote } from '../models/VoiceNote.js';
+import { photoToJpegDataUrl, resolvePhotoList } from './media.js';
 
 export type BookMemory = {
   title: string;
@@ -41,6 +43,15 @@ export type BookPerson = {
   photo: string;
 };
 
+export type BookVoiceNote = {
+  id: string;
+  title: string;
+  speaker: string;
+  date: string;
+  transcript: string;
+  audio: string;
+};
+
 export type BookSections = {
   title: string;
   subtitle: string;
@@ -52,6 +63,7 @@ export type BookSections = {
   chapters: BookChapter[];
   questions: BookQuestion[];
   lovedOnes: BookPerson[];
+  voiceNotes: BookVoiceNote[];
   members: string[];
   stats: {
     memories: number;
@@ -59,6 +71,7 @@ export type BookSections = {
     questions: number;
     lovedOnes: number;
     photos: number;
+    voiceNotes: number;
   };
 };
 
@@ -238,19 +251,26 @@ export async function buildBookSections(family: IFamily, input: BookBuildInput):
   const members = await familyMembers(family);
 
   let photoBudget = PHOTO_BUDGET;
-  const takePhotos = (list: string[]) => {
+  /**
+   * Photos may be stored as base64 data URLs (legacy) or as /api/media/<id>
+   * references (new pipeline). Resolve the latter to JPEG data URLs so the
+   * dependency-free PDF writer can embed them.
+   */
+  const takePhotos = async (list: string[]) => {
+    const resolved = await resolvePhotoList(list, 6);
     const chosen: string[] = [];
-    for (const photo of list) {
-      if (photo.length > photoBudget) break;
+    for (const photo of resolved) {
+      if (photo.length > photoBudget) continue;
       photoBudget -= photo.length;
       chosen.push(photo);
     }
     return chosen;
   };
-  const takePhoto = (photo: string) => {
-    if (!photo || photo.length > photoBudget) return '';
-    photoBudget -= photo.length;
-    return photo;
+  const takePhoto = async (photo: string) => {
+    const resolved = await photoToJpegDataUrl(photo);
+    if (!resolved || resolved.length > photoBudget) return '';
+    photoBudget -= resolved.length;
+    return resolved;
   };
 
   const lovedOnes: ILovedOne[] = options.includeLovedOnes
@@ -259,18 +279,26 @@ export async function buildBookSections(family: IFamily, input: BookBuildInput):
   const questions: IFamilyQuestion[] = options.includeQuestions
     ? await FamilyQuestion.find({ family: family._id, answer: { $ne: '' } }).sort({ answeredAt: 1 })
     : [];
+  const includeVoice = options.includeVoice !== false;
+  const voiceNoteDocs = includeVoice
+    ? await VoiceNote.find({ family: family._id, visibility: 'family', transcript: { $ne: '' } })
+        .sort({ createdAt: 1 })
+        .limit(80)
+    : [];
 
-  const usable = memories
-    .filter((memory) => clean(memory.title) && clean(memory.body))
-    .map<BookMemory>((memory) => ({
+  const usable: BookMemory[] = [];
+  for (const memory of memories) {
+    if (!clean(memory.title) || !clean(memory.body)) continue;
+    usable.push({
       title: clean(memory.title, 160),
       body: clean(memory.body, 5000),
       author: clean(memory.authorName, 80) || 'Family',
       date: dateLabel(memory.createdAt),
       timestamp: new Date(memory.createdAt).getTime() || 0,
       source: memory.source ?? 'memory',
-      photos: takePhotos(photosOf(memory)),
-    }));
+      photos: await takePhotos(photosOf(memory)),
+    });
+  }
 
   // When the Q&A section is included, keep those answers out of the prose
   // chapters so readers do not meet the same story twice. If that leaves no
@@ -300,14 +328,26 @@ export async function buildBookSections(family: IFamily, input: BookBuildInput):
       date: dateLabel(question.answeredAt),
     }));
 
-  const personList: BookPerson[] = lovedOnes.map((person) => ({
-    name: clean(person.name, 80),
-    relationship: clean(person.relationship, 80),
-    birthDate: clean(person.birthDate, 40),
-    deathDate: clean(person.deathDate, 40),
-    whoTheyAre: clean(person.whoTheyAre),
-    earlyYears: clean(person.earlyYears),
-    photo: takePhoto(typeof person.photo === 'string' ? person.photo : ''),
+  const personList: BookPerson[] = [];
+  for (const person of lovedOnes) {
+    personList.push({
+      name: clean(person.name, 80),
+      relationship: clean(person.relationship, 80),
+      birthDate: clean(person.birthDate, 40),
+      deathDate: clean(person.deathDate, 40),
+      whoTheyAre: clean(person.whoTheyAre),
+      earlyYears: clean(person.earlyYears),
+      photo: await takePhoto(typeof person.photo === 'string' ? person.photo : ''),
+    });
+  }
+
+  const voiceNotes: BookVoiceNote[] = voiceNoteDocs.map((note) => ({
+    id: String(note._id),
+    title: clean(note.title || 'Voice note', 160),
+    speaker: clean(note.ownerName || 'Family member', 80),
+    date: dateLabel(note.createdAt),
+    transcript: clean(note.transcript, 6000),
+    audio: typeof note.audio === 'string' && note.audio.startsWith('/api/media/') ? note.audio : '',
   }));
 
   const photoCount =
@@ -320,9 +360,10 @@ export async function buildBookSections(family: IFamily, input: BookBuildInput):
     questions: questionList.length,
     lovedOnes: personList.length,
     photos: photoCount,
+    voiceNotes: voiceNotes.length,
   };
 
-  if (!stats.memories && !stats.questions && !stats.lovedOnes) {
+  if (!stats.memories && !stats.questions && !stats.lovedOnes && !stats.voiceNotes) {
     throw new Error('Add a memory, an answered question or a loved one before creating a book.');
   }
 
@@ -335,6 +376,7 @@ export async function buildBookSections(family: IFamily, input: BookBuildInput):
     chapters,
     questions: questionList,
     lovedOnes: personList,
+    voiceNotes,
     members: members.map((member) => member.name).filter(Boolean),
     stats,
   };

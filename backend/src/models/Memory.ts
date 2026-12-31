@@ -28,7 +28,10 @@ export interface IMemory extends Document {
   perspectives: IMemoryPerspective[];
   source: 'memory' | 'question';
   question?: string;
+  visibility: 'family' | 'private';
+  voiceNoteId?: Types.ObjectId | null;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 const CommentSchema = new Schema<IMemoryComment>(
@@ -51,19 +54,26 @@ const PerspectiveSchema = new Schema<IMemoryPerspective>(
   { _id: true },
 );
 
-const MemorySchema = new Schema<IMemory>({
-  family: { type: Schema.Types.ObjectId, ref: 'Family', required: true, index: true },
-  owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-  authorName: { type: String, default: '' },
-  title: { type: String, required: true, trim: true, maxlength: 120 },
-  body: { type: String, required: true, trim: true, maxlength: 5000 },
-  photos: { type: [String], default: [] },
-  hearts: { type: [Schema.Types.ObjectId], default: [] },
-  comments: { type: [CommentSchema], default: [] },
-  perspectives: { type: [PerspectiveSchema], default: [] },
-  source: { type: String, enum: ['memory', 'question'], default: 'memory' },
-  question: { type: String, default: '' },
-  createdAt: { type: Date, default: Date.now },
-});
+const MemorySchema = new Schema<IMemory>(
+  {
+    family: { type: Schema.Types.ObjectId, ref: 'Family', required: true, index: true },
+    owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    authorName: { type: String, default: '' },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    body: { type: String, required: true, trim: true, maxlength: 5000 },
+    photos: { type: [String], default: [] },
+    hearts: { type: [Schema.Types.ObjectId], default: [] },
+    comments: { type: [CommentSchema], default: [] },
+    perspectives: { type: [PerspectiveSchema], default: [] },
+    source: { type: String, enum: ['memory', 'question'], default: 'memory' },
+    question: { type: String, default: '' },
+    visibility: { type: String, enum: ['family', 'private'], default: 'family' },
+    voiceNoteId: { type: Schema.Types.ObjectId, ref: 'VoiceNote', default: null },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true },
+);
+
+MemorySchema.index({ family: 1, createdAt: -1 });
 
 export const Memory = mongoose.model<IMemory>('Memory', MemorySchema);

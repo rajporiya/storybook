@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { type Member, type Overview, updateFamilyRelation } from './api';
+import { api, getToken, type Member, type Overview, updateFamilyRelation } from './api';
 import { Modal } from './components';
+import { useDashboard } from './context';
 import { ChevronDownIcon, FamilyIcon, PlusIcon, SearchIcon, UsersIcon } from './icons';
 
 const RELATION_OPTIONS = [
@@ -119,7 +120,10 @@ export function FamilyTreeModal({
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [scale, setScale] = useState(1);
+  const [transferMsg, setTransferMsg] = useState('');
+  const [transferBusy, setTransferBusy] = useState('');
   const stageRef = useRef<HTMLDivElement>(null);
+  const { refresh, toast } = useDashboard();
 
   // Relationships belong to the family: only the head (owner) may define or change them.
   const canEdit = overview.family.role === 'Owner';
@@ -208,6 +212,56 @@ export function FamilyTreeModal({
     if (!open) setQuery('');
   }, [open]);
 
+  const downloadTreeFile = async (path: string, filename: string) => {
+    if (transferBusy) return;
+    setTransferBusy(path);
+    setError('');
+    setTransferMsg('');
+    try {
+      const token = getToken();
+      const response = await fetch(`/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(payload?.error ?? 'Could not export the family tree');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`${filename} downloaded`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not export the family tree');
+    } finally {
+      setTransferBusy('');
+    }
+  };
+
+  const importGedcom = async (file: File) => {
+    if (transferBusy) return;
+    setTransferBusy('import');
+    setError('');
+    setTransferMsg('');
+    try {
+      const gedcom = await file.text();
+      const payload = await api<{ matched: number; note: string }>('/family/tree/gedcom', {
+        method: 'POST',
+        body: JSON.stringify({ gedcom }),
+      });
+      setTransferMsg(`Imported ${payload.matched} relationship${payload.matched === 1 ? '' : 's'} from GEDCOM. ${payload.note}`);
+      toast('Family tree imported');
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not import that GEDCOM file');
+    } finally {
+      setTransferBusy('');
+    }
+  };
+
   const hasResults = layout.groups.length > 0;
   const rootY = layout.headY + HEAD_H / 2;
   const hubX = HEAD_W + 42;
@@ -232,6 +286,27 @@ export function FamilyTreeModal({
             aria-label="Search family members"
           />
         </label>
+        <button type="button" className="dash-button dash-button-ghost ftree-add-btn" onClick={() => void downloadTreeFile('/family/tree/pdf', 'family-tree.pdf')} disabled={Boolean(transferBusy)}>
+          {transferBusy === '/family/tree/pdf' ? 'Exporting…' : 'Export PDF'}
+        </button>
+        <button type="button" className="dash-button dash-button-ghost ftree-add-btn" onClick={() => void downloadTreeFile('/family/tree/gedcom', 'family-tree.ged')} disabled={Boolean(transferBusy)}>
+          {transferBusy === '/family/tree/gedcom' ? 'Exporting…' : 'GEDCOM'}
+        </button>
+        {canEdit ? (
+          <label className="dash-button dash-button-ghost ftree-add-btn" style={{ cursor: 'pointer' }}>
+            {transferBusy === 'import' ? 'Importing…' : 'Import GEDCOM'}
+            <input
+              type="file"
+              accept=".ged,.gedcom,text/plain"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) void importGedcom(file);
+              }}
+            />
+          </label>
+        ) : null}
         {canInvite ? (
           <Link
             to="/dashboard/invite"
@@ -243,6 +318,8 @@ export function FamilyTreeModal({
           </Link>
         ) : null}
       </div>
+      {transferMsg ? <p className="feat-muted" style={{ margin: '4px 0 8px' }}>{transferMsg}</p> : null}
+      {error && transferMsg === '' && transferBusy === '' ? <p className="feat-error" style={{ margin: '4px 0 8px' }}>{error}</p> : null}
 
       <div className="ftree-stage-wrap">
         <div className="ftree-stage" ref={stageRef}>

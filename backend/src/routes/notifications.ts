@@ -4,10 +4,12 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { Notification } from '../models/Notification.js';
 import { User } from '../models/User.js';
+import { PushSubscription } from '../models/PushSubscription.js';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import { requireTrialAccess } from '../middleware/trial.js';
 import { addClient, removeClient } from '../services/events.js';
 import { serializeNotification } from '../services/notifications.js';
+import { vapidPublicKey } from '../services/webpush.js';
 
 export const notificationRouter = Router();
 
@@ -78,6 +80,54 @@ notificationRouter.get('/', async (req, res) => {
   }
 });
 
+notificationRouter.get('/push/key', async (_req, res) => {
+  try {
+    res.json({ key: vapidPublicKey() });
+  } catch {
+    res.status(500).json({ error: 'Push notifications are not configured on this server' });
+  }
+});
+
+notificationRouter.post('/push/subscribe', async (req, res) => {
+  try {
+    const userId = (req as AuthedRequest).userId;
+    if (!userId) return res.status(401).json({ error: 'Please log in to continue' });
+    const data = z
+      .object({
+        endpoint: z.string().url().max(1000),
+        keys: z.object({ p256dh: z.string().min(10).max(400), auth: z.string().min(4).max(400) }),
+      })
+      .parse(req.body ?? {});
+    await PushSubscription.findOneAndUpdate(
+      { endpoint: data.endpoint },
+      {
+        $set: {
+          user: userId,
+          keys: data.keys,
+          userAgent: String(req.headers['user-agent'] ?? '').slice(0, 300),
+        },
+        $setOnInsert: { createdAt: new Date() },
+      },
+      { upsert: true },
+    );
+    res.json({ ok: true });
+  } catch (error: any) {
+    res.status(400).json({ error: error?.issues?.[0]?.message ?? 'Could not save that device' });
+  }
+});
+
+notificationRouter.post('/push/unsubscribe', async (req, res) => {
+  try {
+    const userId = (req as AuthedRequest).userId;
+    if (!userId) return res.status(401).json({ error: 'Please log in to continue' });
+    const endpoint = String((req.body as { endpoint?: string })?.endpoint ?? '');
+    if (endpoint) await PushSubscription.deleteOne({ endpoint, user: userId });
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Could not remove that device' });
+  }
+});
+
 notificationRouter.post('/read-all', async (req, res) => {
   try {
     const userId = (req as AuthedRequest).userId;
@@ -127,8 +177,8 @@ notificationRouter.get('/preferences', async (req, res) => {
   try {
     const userId = (req as AuthedRequest).userId;
     if (!userId) return res.status(401).json({ error: 'Please log in to continue' });
-    const user = await User.findById(userId).select('digestOptIn');
-    res.json({ digestOptIn: Boolean(user?.digestOptIn) });
+    const user = await User.findById(userId).select('digestOptIn locale');
+    res.json({ digestOptIn: Boolean(user?.digestOptIn), locale: user?.locale ?? 'en' });
   } catch {
     res.status(500).json({ error: 'Could not load your notification settings' });
   }
@@ -138,13 +188,17 @@ notificationRouter.patch('/preferences', async (req, res) => {
   try {
     const userId = (req as AuthedRequest).userId;
     if (!userId) return res.status(401).json({ error: 'Please log in to continue' });
-    const data = z.object({ digestOptIn: z.boolean() }).parse(req.body);
-    const user = await User.findByIdAndUpdate(
-      userId,
-      { $set: { digestOptIn: data.digestOptIn } },
-      { new: true },
-    ).select('digestOptIn');
-    res.json({ digestOptIn: Boolean(user?.digestOptIn) });
+    const data = z
+      .object({
+        digestOptIn: z.boolean().optional(),
+        locale: z.enum(['en', 'hi', 'gu', 'mr', 'ta']).optional(),
+      })
+      .parse(req.body);
+    const update: Record<string, unknown> = {};
+    if (data.digestOptIn !== undefined) update.digestOptIn = data.digestOptIn;
+    if (data.locale !== undefined) update.locale = data.locale;
+    const user = await User.findByIdAndUpdate(userId, { $set: update }, { new: true }).select('digestOptIn locale');
+    res.json({ digestOptIn: Boolean(user?.digestOptIn), locale: user?.locale ?? 'en' });
   } catch (error: any) {
     const message = error?.issues?.[0]?.message ?? 'Could not save that setting';
     res.status(400).json({ error: message });

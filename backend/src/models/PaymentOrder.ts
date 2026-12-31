@@ -9,7 +9,7 @@ export interface IPendingSignup {
 
 export interface IPaymentOrder extends Document {
   orderId: string;
-  kind: 'signup' | 'upgrade';
+  kind: 'signup' | 'upgrade' | 'subscription';
   userId?: Types.ObjectId | null;
   familyId?: Types.ObjectId | null;
   pending?: IPendingSignup | null;
@@ -17,6 +17,9 @@ export interface IPaymentOrder extends Document {
   currency: string;
   status: 'created' | 'paid';
   paymentId?: string | null;
+  couponCode?: string;
+  discountPaise?: number;
+  subscriptionId?: string;
   createdAt: Date;
   paidAt?: Date | null;
 }
@@ -33,7 +36,7 @@ const PendingSignupSchema = new Schema<IPendingSignup>(
 
 const PaymentOrderSchema = new Schema<IPaymentOrder>({
   orderId: { type: String, required: true, unique: true, index: true },
-  kind: { type: String, enum: ['signup', 'upgrade'], required: true },
+  kind: { type: String, enum: ['signup', 'upgrade', 'subscription'], required: true },
   userId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   familyId: { type: Schema.Types.ObjectId, ref: 'Family', default: null },
   pending: { type: PendingSignupSchema, default: null },
@@ -41,6 +44,9 @@ const PaymentOrderSchema = new Schema<IPaymentOrder>({
   currency: { type: String, required: true },
   status: { type: String, enum: ['created', 'paid'], default: 'created' },
   paymentId: { type: String, default: null },
+  couponCode: { type: String, default: '' },
+  discountPaise: { type: Number, default: 0 },
+  subscriptionId: { type: String, default: '' },
   createdAt: { type: Date, default: Date.now },
   paidAt: { type: Date, default: null },
 });

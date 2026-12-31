@@ -8,6 +8,8 @@ export interface IAuditLog extends Document {
   entityId?: string;
   label?: string;
   details?: Record<string, unknown>;
+  before?: Record<string, unknown>;
+  after?: Record<string, unknown>;
   method?: string;
   path?: string;
   statusCode?: number;
@@ -22,6 +24,8 @@ const AuditLogSchema = new Schema<IAuditLog>({
   entityId: { type: String, default: '' },
   label: { type: String, default: '', maxlength: 240 },
   details: { type: Schema.Types.Mixed, default: {} },
+  before: { type: Schema.Types.Mixed, default: null },
+  after: { type: Schema.Types.Mixed, default: null },
   method: { type: String, default: '' },
   path: { type: String, default: '' },
   statusCode: { type: Number, default: 200 },

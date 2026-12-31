@@ -1019,3 +1019,72 @@ html[data-theme="dark"] .wa-error {
     bottom: calc(196px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ------------------------------------------------------------------
+   Full-bleed chat layout: the WhatsApp page fills the whole dashboard
+   main column edge to edge (no 1250px cap, no padded centered box).
+   ------------------------------------------------------------------ */
+
+.dash-content-wa,
+.dash-content:has(.wa-page) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  height: calc(100dvh - 74px);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dash-content-wa .wa-page,
+.dash-content:has(.wa-page) .wa-page {
+  width: 100%;
+  max-width: none;
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.dash-content-wa .feat-banner,
+.dash-content:has(.wa-page) .feat-banner {
+  margin: 10px 16px 0;
+  flex: 0 0 auto;
+}
+
+/* Wide desktop: give the conversation more breathing room. */
+@media (min-width: 1500px) {
+  .dash-content-wa .wa-page,
+  .dash-content:has(.wa-page) .wa-page {
+    grid-template-columns: 380px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .dash-content-wa,
+  .dash-content:has(.wa-page) {
+    height: calc(100dvh - 74px);
+    padding: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .dash-content-wa,
+  .dash-content:has(.wa-page) {
+    height: calc(100dvh - 62px);
+    padding: 0 0 88px;
+  }
+
+  .dash-content-wa .wa-page,
+  .dash-content:has(.wa-page) .wa-page {
+    height: auto;
+    min-height: 0;
+    border-radius: 0;
+  }
+}

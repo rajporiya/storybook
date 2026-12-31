@@ -1,5 +1,20 @@
 import { Notification, type NotificationType } from '../models/Notification.js';
 import { publishToUser } from './events.js';
+import { emitToUser } from './realtime.js';
+import { sendPushToUser } from './webpush.js';
+
+function deliverRealtime(notification: any) {
+  const userId = String(notification.recipient);
+  const payload = serializeNotification(notification);
+  publishToUser(userId, 'notification', payload);
+  emitToUser(userId, 'notification', payload);
+  void sendPushToUser(userId, {
+    title: payload.title,
+    body: payload.body,
+    link: payload.link,
+    tag: `storybook-${payload.type}`,
+  }).catch(() => undefined);
+}
 
 export type CreateNotificationInput = {
   family: unknown;
@@ -56,12 +71,12 @@ export async function createNotification(input: CreateNotificationInput): Promis
       );
       if (!result.upsertedCount) return false;
       const created = await Notification.findById(result.upsertedId);
-      if (created) publishToUser(String(created.recipient), 'notification', serializeNotification(created));
+      if (created) deliverRealtime(created);
       return true;
     }
 
     const created = await Notification.create(doc as any);
-    publishToUser(String(created.recipient), 'notification', serializeNotification(created));
+    deliverRealtime(created);
     return true;
   } catch (error: any) {
     if (error?.code === 11000) return false;

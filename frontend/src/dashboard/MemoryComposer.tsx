@@ -26,6 +26,7 @@ export function MemoryComposer({
   const [questionsBusy, setQuestionsBusy] = useState(false);
   const [assistError, setAssistError] = useState('');
   const [polishedFrom, setPolishedFrom] = useState<string | null>(null);
+  const [visibility, setVisibility] = useState<'family' | 'private'>('family');
   const polishController = useRef<AbortController | null>(null);
   const assistEnabled = window.localStorage.getItem('storybook.assist') !== 'false';
 
@@ -38,7 +39,8 @@ export function MemoryComposer({
     }
     polishController.current?.abort();
     setTitle(prefill.title ?? '');
-    setBody('');
+    setBody(prefill.body ?? '');
+    setVisibility('family');
     setPhotos([]);
     setError('');
     setBusy(false);
@@ -47,7 +49,7 @@ export function MemoryComposer({
     setPolishBusy(false);
     setQuestionsBusy(false);
     setPolishedFrom(null);
-  }, [open, prefill.title, prefill.question]);
+  }, [open, prefill.title, prefill.question, prefill.body]);
 
   useEffect(
     () => () => {
@@ -83,6 +85,7 @@ export function MemoryComposer({
           title: isQuestion ? prefill.question : title.trim(),
           body: body.trim(),
           photos,
+          visibility,
           ...(isQuestion ? { question: prefill.question } : {}),
         }),
       });
@@ -280,6 +283,17 @@ export function MemoryComposer({
 
         <Field label="Photos" optional>
           <PhotoPicker photos={photos} onChange={setPhotos} max={10} label="Add photos to this memory" />
+        </Field>
+
+        <Field label="Who can see this?" hint="Private memories are visible only to you until you choose to share them.">
+          <div className="dash-segmented" role="tablist" aria-label="Memory visibility">
+            <button type="button" role="tab" aria-selected={visibility === 'family'} className={visibility === 'family' ? 'is-active' : ''} onClick={() => setVisibility('family')}>
+              Whole family
+            </button>
+            <button type="button" role="tab" aria-selected={visibility === 'private'} className={visibility === 'private' ? 'is-active' : ''} onClick={() => setVisibility('private')}>
+              Only me (private)
+            </button>
+          </div>
         </Field>
 
         {error ? <p className="dash-form-error" role="alert">{error}</p> : null}

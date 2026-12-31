@@ -88,6 +88,32 @@ export type MemoryPerspective = {
   mine: boolean;
 };
 
+export type VoiceVersion = {
+  id: string;
+  key: 'transcript' | 'polished' | 'narrative';
+  text: string;
+  ai: boolean;
+  createdAt: string;
+};
+
+export type VoiceNote = {
+  id: string;
+  title: string;
+  audio: string;
+  mimeType: string;
+  durationSec: number;
+  transcript: string;
+  versions: VoiceVersion[];
+  linkedType: 'memory' | 'question' | 'lovedOne' | 'album' | 'capsule' | 'timeline' | 'none';
+  linkedId: string | null;
+  visibility: 'family' | 'private';
+  ownerName: string;
+  ownerId: string;
+  mine: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type Memory = {
   id: string;
   title: string;
@@ -95,6 +121,8 @@ export type Memory = {
   photos: string[];
   source: 'memory' | 'question';
   question: string;
+  visibility?: 'family' | 'private';
+  voiceNote?: VoiceNote | null;
   author: { id: string; name: string; initials: string };
   mine: boolean;
   hearts: string[];
@@ -102,16 +130,30 @@ export type Memory = {
   comments: MemoryComment[];
   perspectives: MemoryPerspective[];
   createdAt: string;
+  updatedAt?: string;
 };
 
 export type Family = {
   id: string;
   name: string;
   plan: 'free' | 'premium';
+  planStatus?: string | null;
+  billingCycle?: 'lifetime' | 'monthly' | 'yearly' | null;
+  planRenewsAt?: string | null;
   inviteCode: string;
   role: 'Owner' | 'Admin' | 'Member';
   createdAt: string;
 };
+
+export type TodayMoment = {
+  id: string;
+  name: string;
+  relationship: string;
+  event: 'birthday' | 'anniversary';
+  photo: string;
+};
+
+export type StreakInfo = { current: number; longest: number; totalDays: number };
 
 export type TrialStatus = {
   isPremium: boolean;
@@ -131,13 +173,33 @@ export type StorageSummary = {
 
 export type Overview = {
   family: Family;
-  me: { id: string; name: string; email: string; initials: string };
+  me: {
+    id: string;
+    name: string;
+    email: string;
+    initials: string;
+    emailVerified?: boolean;
+    twoFactorEnabled?: boolean;
+    locale?: string;
+  };
   members: Member[];
   relations: Record<string, string>;
-  stats: { memories: number; lovedOnes: number; albums: number; photos: number; capsules: number; answers: number };
+  stats: {
+    memories: number;
+    lovedOnes: number;
+    albums: number;
+    photos: number;
+    capsules: number;
+    answers: number;
+    voiceNotes?: number;
+    streak?: StreakInfo;
+  };
   storage: StorageSummary;
   question: { prompt: string; chapter: string; answered: boolean };
   latest: Memory[];
+  onThisDay?: Memory[];
+  todayMoments?: TodayMoment[];
+  features?: Record<string, boolean>;
   trial?: TrialStatus;
 };
 
@@ -243,6 +305,16 @@ export type BookStats = {
   questions: number;
   lovedOnes: number;
   photos: number;
+  voiceNotes?: number;
+};
+
+export type BookVoiceNote = {
+  id: string;
+  title: string;
+  speaker: string;
+  date: string;
+  transcript: string;
+  audio: string;
 };
 
 export type BookSections = {
@@ -256,6 +328,7 @@ export type BookSections = {
   chapters: BookChapter[];
   questions: BookQuestion[];
   lovedOnes: BookPerson[];
+  voiceNotes?: BookVoiceNote[];
   members: string[];
   stats: BookStats;
 };
@@ -302,7 +375,23 @@ export type SearchResult = { type: string; title: string; subtitle: string; phot
 
 export type AppNotification = {
   id: string;
-  type: 'memory' | 'comment' | 'heart' | 'question' | 'capsule_open' | 'birthday' | 'member' | 'book' | 'chat';
+  type:
+    | 'memory'
+    | 'comment'
+    | 'heart'
+    | 'question'
+    | 'capsule_open'
+    | 'birthday'
+    | 'member'
+    | 'book'
+    | 'chat'
+    | 'guest'
+    | 'wall'
+    | 'story'
+    | 'reminder'
+    | 'system'
+    | 'subscription'
+    | 'milestone';
   title: string;
   body: string;
   link: string;
@@ -310,6 +399,32 @@ export type AppNotification = {
   actorName: string;
   createdAt: string;
 };
+
+export async function uploadMedia(input: {
+  dataUrl: string;
+  thumbDataUrl?: string;
+  filename?: string;
+  kind?: 'image' | 'audio' | 'video' | 'file';
+  takenAt?: string;
+  durationSec?: number;
+  width?: number;
+  height?: number;
+}): Promise<{ asset: { id: string; url: string; mimeType: string; bytes: number; thumbUrl?: string; takenAt?: string | null }; url: string; deduped: boolean }> {
+  return api('/media', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function mergeRealtimeMemory(local: Memory, incoming: Memory): Memory {
+  const commentMine = new Map(local.comments.map((comment) => [comment.id, comment.mine]));
+  const perspectiveMine = new Map(local.perspectives.map((entry) => [entry.id, entry.mine]));
+  return {
+    ...local,
+    ...incoming,
+    mine: local.mine,
+    hearted: local.hearted,
+    comments: (incoming.comments ?? []).map((comment) => ({ ...comment, mine: commentMine.get(comment.id) ?? comment.mine })),
+    perspectives: (incoming.perspectives ?? []).map((entry) => ({ ...entry, mine: perspectiveMine.get(entry.id) ?? entry.mine })),
+  };
+}
 
 export function relativeTime(value: string) {
   const date = new Date(value);

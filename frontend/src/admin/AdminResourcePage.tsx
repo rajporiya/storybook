@@ -386,6 +386,16 @@ export function AdminResourcePage() {
         `/users/${supportTarget.id}/impersonate`,
         { method: 'POST' },
       );
+      window.localStorage.setItem(
+        'zippix.admin.impersonating',
+        JSON.stringify({
+          name: payload.user.name,
+          email: payload.user.email,
+          userId: payload.user.id,
+          startedAt: Date.now(),
+          expiresAt: Date.now() + 2 * 60 * 60 * 1000,
+        }),
+      );
       setToken(payload.token);
       window.location.assign('/dashboard/our-family');
     } catch (err: any) {

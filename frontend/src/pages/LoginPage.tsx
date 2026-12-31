@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from '@tanstack/react-router';
@@ -70,9 +70,17 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState('');
   const [notice, setNotice] = useState('');
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const [forgotMsg, setForgotMsg] = useState('');
+  const [forgotLink, setForgotLink] = useState('');
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -80,7 +88,33 @@ export function LoginPage() {
 
   useEffect(() => {
     document.title = 'Log In | StoryBook';
-  }, []);
+    const params = new URLSearchParams(window.location.search);
+    const oauthToken = params.get('oauth_token');
+    const oauth = params.get('oauth');
+    if (oauthToken) {
+      window.localStorage.setItem('storybook.token', oauthToken);
+      fetch('/api/auth/me', { headers: { Authorization: `Bearer ${oauthToken}` } })
+        .then(async (response) => {
+          if (!response.ok) throw new Error('Sign-in failed');
+          const payload = (await response.json()) as { user: { id: string; name: string; email: string } };
+          setUser({ id: payload.user.id, name: payload.user.name, email: payload.user.email });
+          await navigate({ to: '/dashboard/our-family' });
+        })
+        .catch(() => {
+          window.localStorage.removeItem('storybook.token');
+          setServerError('Google sign-in could not be completed. Please try again.');
+          window.history.replaceState(null, '', '/login');
+        });
+    } else if (oauth === 'unavailable') {
+      setNotice('Google sign-in is not configured on this server yet. Use your email and password.');
+    } else if (oauth === 'suspended') {
+      setServerError('This account has been suspended. Please contact support.');
+    } else if (oauth === 'failed') {
+      setServerError('Google sign-in was cancelled or failed. Please try again.');
+    } else if (params.get('reset') === '1') {
+      setNotice('Your password has been changed. Sign in with your new password.');
+    }
+  }, [navigate, setUser]);
 
   const onSubmit = async (data: LoginValues) => {
     setServerError('');
@@ -90,7 +124,7 @@ export function LoginPage() {
       response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, ...(twoFactorRequired ? { twoFactorCode } : {}) }),
       });
     } catch {
       setServerError('Could not reach the sign-in service. Check your connection and try again.');
@@ -102,6 +136,16 @@ export function LoginPage() {
       payload = await response.json();
     } catch {
       setServerError('The sign-in service returned an unreadable response. Please try again.');
+      return;
+    }
+
+    if (response.ok && payload && typeof payload === 'object' && (payload as { twoFactorRequired?: boolean }).twoFactorRequired) {
+      setTwoFactorRequired(true);
+      setNotice(
+        typeof (payload as { message?: string }).message === 'string'
+          ? (payload as { message: string }).message
+          : 'Enter the 6-digit code from your authenticator app.',
+      );
       return;
     }
 
@@ -123,6 +167,29 @@ export function LoginPage() {
     setUser({ id: payload.user.id, name: payload.user.name, email: payload.user.email });
     document.title = 'StoryBook';
     await navigate({ to: '/dashboard/our-family' });
+  };
+
+  const submitForgot = async (event: FormEvent) => {
+    event.preventDefault();
+    if (forgotBusy) return;
+    setForgotBusy(true);
+    setForgotMsg('');
+    setForgotLink('');
+    try {
+      const response = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail.trim() || getValues('email') || '' }),
+      });
+      const payload = (await response.json().catch(() => null)) as { message?: string; error?: string; resetUrl?: string } | null;
+      if (!response.ok) throw new Error(payload?.error ?? 'Could not start the reset');
+      setForgotMsg(payload?.message ?? 'Check your email for a reset link.');
+      if (payload?.resetUrl) setForgotLink(payload.resetUrl);
+    } catch (err) {
+      setForgotMsg(err instanceof Error ? err.message : 'Could not start the reset');
+    } finally {
+      setForgotBusy(false);
+    }
   };
 
   const showProviderNotice = (provider: string) => {
@@ -155,7 +222,9 @@ export function LoginPage() {
               <button
                 type="button"
                 className="auth-social auth-form-start"
-                onClick={() => showProviderNotice('Google')}
+                onClick={() => {
+                  window.location.href = '/api/auth/google';
+                }}
               >
                 <GoogleIcon />
                 Continue with Google
@@ -171,6 +240,39 @@ export function LoginPage() {
 
               <div className="auth-divider">or with email</div>
 
+              {forgotOpen ? (
+                <form onSubmit={submitForgot} noValidate>
+                  <p className="auth-intro">Enter your account email and we’ll send a link to choose a new password.</p>
+                  <label htmlFor="forgot-email" className="auth-label">Email</label>
+                  <input
+                    id="forgot-email"
+                    type="email"
+                    className="auth-input"
+                    placeholder="you@family.com"
+                    value={forgotEmail}
+                    onChange={(event) => setForgotEmail(event.target.value)}
+                    autoComplete="email"
+                    required
+                  />
+                  {forgotMsg ? (
+                    <p className="auth-notice" role="status">
+                      {forgotMsg}{' '}
+                      {forgotLink ? (
+                        <a className="auth-tap-link" href={forgotLink}>Open reset link</a>
+                      ) : null}
+                    </p>
+                  ) : null}
+                  <button type="submit" className="auth-submit" disabled={forgotBusy} style={{ marginTop: 14 }}>
+                    <span>{forgotBusy ? 'Sending…' : 'Send reset link'}</span>
+                    <span className="auth-submit-tile" aria-hidden="true">→</span>
+                  </button>
+                  <p className="auth-switch">
+                    <button type="button" className="auth-link-button" onClick={() => { setForgotOpen(false); setForgotMsg(''); setForgotLink(''); }}>
+                      Back to sign in
+                    </button>
+                  </p>
+                </form>
+              ) : (
               <form onSubmit={handleSubmit(onSubmit)} noValidate>
                 <label htmlFor="login-email" className="auth-label">
                   Email
@@ -201,9 +303,9 @@ export function LoginPage() {
                     className="auth-link-button"
                     onClick={() => {
                       setServerError('');
-                      setNotice(
-                        'Password reset is not available yet. Please contact the StoryBook team for help.',
-                      );
+                      setNotice('');
+                      setForgotEmail(getValues('email') ?? '');
+                      setForgotOpen(true);
                     }}
                   >
                     Forgot password?
@@ -238,6 +340,26 @@ export function LoginPage() {
                   </p>
                 ) : null}
 
+                {twoFactorRequired ? (
+                  <>
+                    <label htmlFor="login-2fa" className="auth-label" style={{ marginTop: 12 }}>
+                      Authentication code
+                    </label>
+                    <input
+                      id="login-2fa"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      className="auth-input"
+                      placeholder="6-digit code from your app"
+                      value={twoFactorCode}
+                      onChange={(event) => setTwoFactorCode(event.target.value)}
+                      autoComplete="one-time-code"
+                      required
+                    />
+                  </>
+                ) : null}
+
                 {notice ? (
                   <p className="auth-notice" role="status">
                     {notice}
@@ -250,12 +372,13 @@ export function LoginPage() {
                 ) : null}
 
                 <button type="submit" className="auth-submit" disabled={isSubmitting}>
-                  <span>{isSubmitting ? 'Logging in…' : 'Log In'}</span>
+                  <span>{isSubmitting ? 'Logging in…' : twoFactorRequired ? 'Verify & Log In' : 'Log In'}</span>
                   <span className="auth-submit-tile" aria-hidden="true">
                     →
                   </span>
                 </button>
               </form>
+              )}
 
               <p className="auth-switch">
                 New to StoryBook?{' '}

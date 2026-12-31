@@ -177,6 +177,13 @@ export function PublicBookPage() {
                   <small>{sections.questions.length} answers</small>
                 </a>
               ) : null}
+              {sections.voiceNotes?.length ? (
+                <a href="#voices">
+                  <span>🎙</span>
+                  <strong>The voices</strong>
+                  <small>{sections.voiceNotes.length} recordings</small>
+                </a>
+              ) : null}
               {sections.lovedOnes.length ? (
                 <a href="#loved-ones">
                   <span>♥</span>
@@ -213,6 +220,31 @@ export function PublicBookPage() {
                 </div>
               </section>
             ))}
+
+            {sections.voiceNotes?.length ? (
+              <section className="pbook-chapter" id="voices">
+                <span className="pbook-label">Heard in their own words</span>
+                <h2>The voices</h2>
+                <p className="pbook-intro">
+                  Scan the QR printed beside a voice note in the PDF — or press play on this page to listen while you
+                  read the transcript.
+                </p>
+                <div className="pbook-questions">
+                  {sections.voiceNotes.map((voice) => (
+                    <article className="pbook-question" id={`voice-${voice.id}`} key={voice.id}>
+                      <h3>{voice.title}</h3>
+                      <p className="pbook-meta">{[voice.speaker, voice.date].filter(Boolean).join(' · ')}</p>
+                      {voice.audio ? (
+                        <audio controls preload="metadata" src={voice.audio} style={{ width: '100%', margin: '10px 0' }} />
+                      ) : (
+                        <p className="pbook-meta">The recording could not be attached to this edition.</p>
+                      )}
+                      <p>{voice.transcript}</p>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ) : null}
 
             {sections.questions.length ? (
               <section className="pbook-chapter" id="questions">

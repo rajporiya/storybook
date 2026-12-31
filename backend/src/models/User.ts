@@ -1,5 +1,12 @@
 import mongoose, { Schema, Document, Types } from 'mongoose';
 
+export interface ISupportNote {
+  _id?: Types.ObjectId;
+  by: string;
+  note: string;
+  createdAt: Date;
+}
+
 export interface IUser extends Document {
   name: string;
   email: string;
@@ -16,8 +23,27 @@ export interface IUser extends Document {
   suspendedAt?: Date | null;
   /** Bumped to revoke every issued user session (force logout). */
   sessionVersion: number;
+  emailVerified: boolean;
+  twoFactorEnabled: boolean;
+  twoFactorSecret: string;
+  recoveryCodes: string[];
+  googleId: string;
+  avatar: string;
+  locale: string;
+  phone: string;
+  supportNotes: ISupportNote[];
+  lastActiveAt?: Date | null;
   createdAt: Date;
 }
+
+const SupportNoteSchema = new Schema<ISupportNote>(
+  {
+    by: { type: String, default: 'Support' },
+    note: { type: String, required: true, maxlength: 1000 },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: true },
+);
 
 const UserSchema = new Schema<IUser>({
   name: { type: String, required: true },
@@ -33,6 +59,16 @@ const UserSchema = new Schema<IUser>({
   suspended: { type: Boolean, default: false },
   suspendedAt: { type: Date, default: null },
   sessionVersion: { type: Number, default: 0 },
+  emailVerified: { type: Boolean, default: false },
+  twoFactorEnabled: { type: Boolean, default: false },
+  twoFactorSecret: { type: String, default: '' },
+  recoveryCodes: { type: [String], default: [] },
+  googleId: { type: String, default: '' },
+  avatar: { type: String, default: '' },
+  locale: { type: String, default: 'en' },
+  phone: { type: String, default: '' },
+  supportNotes: { type: [SupportNoteSchema], default: [] },
+  lastActiveAt: { type: Date, default: null, index: true },
   createdAt: { type: Date, default: Date.now },
 });
 

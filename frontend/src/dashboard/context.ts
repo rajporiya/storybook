@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { Overview } from './api';
 
-export type ComposerPrefill = { question?: string; title?: string };
+export type ComposerPrefill = { question?: string; title?: string; body?: string };
 
 export type DashboardContextValue = {
   overview: Overview | null;

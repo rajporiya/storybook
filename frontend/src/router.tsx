@@ -8,6 +8,19 @@ import { AdminPaymentsPage } from './admin/AdminPaymentsPage';
 import { AdminBooksPage } from './admin/AdminBooksPage';
 import { AdminStoragePage } from './admin/AdminStoragePage';
 import { AdminAuditPage } from './admin/AdminAuditPage';
+import { AdminAnalyticsPage } from './admin/AdminAnalyticsPage';
+import { AdminModerationPage } from './admin/AdminModerationPage';
+import { AdminBillingPage } from './admin/AdminBillingPage';
+import { AdminOpsPage } from './admin/AdminOpsPage';
+import { AdminFamilyDetailPage } from './admin/AdminFamilyDetailPage';
+import { AdminMediaPage } from './admin/AdminMediaPage';
+import { AdminCampaignsPage } from './admin/AdminCampaignsPage';
+import { AdminSecurityPage } from './admin/AdminSecurityPage';
+import { AdminPipelinePage } from './admin/AdminPipelinePage';
+import { AdminCompliancePage } from './admin/AdminCompliancePage';
+import { AdminOrdersPage } from './admin/AdminOrdersPage';
+import { AdminLocalisationPage, AdminScheduledReportsPage } from './admin/AdminReportsPage';
+import { ReportSnapshotPage } from './pages/ReportSnapshotPage';
 import { getAdminToken } from './admin/adminApi';
 import { LandingPage } from './pages/LandingPage';
 import { SignupPage } from './pages/SignupPage';
@@ -28,7 +41,13 @@ import { InvitePage } from './pages/dashboard/InvitePage';
 import { MemoryBookPage } from './pages/dashboard/MemoryBookPage';
 import { SettingsPage } from './pages/dashboard/SettingsPage';
 import { WhatsAppPage } from './pages/dashboard/WhatsAppPage';
+import { VoiceStudioPage } from './pages/dashboard/VoiceStudioPage';
+import { ArchivePage } from './pages/dashboard/ArchivePage';
+import { EventsPage } from './pages/dashboard/EventsPage';
 import { PublicBookPage } from './pages/PublicBookPage';
+import { GuestContributePage } from './pages/GuestContributePage';
+import { EventWallPage } from './pages/EventWallPage';
+import { ResetPasswordPage, VerifyEmailPage } from './pages/AuthTokenPages';
 import { AboutPage } from './pages/static/AboutPage';
 import { PricingPage } from './pages/static/PricingPage';
 import { CheckoutPage } from './pages/CheckoutPage';
@@ -77,6 +96,30 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
   component: () => <LoginPage />,
+});
+
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-password',
+  component: () => <ResetPasswordPage />,
+});
+
+const verifyEmailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verify-email',
+  component: () => <VerifyEmailPage />,
+});
+
+const guestRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/guest/$token',
+  component: () => <GuestContributePage />,
+});
+
+const wallRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/wall/$token',
+  component: () => <EventWallPage />,
 });
 
 const aboutRoute = createRoute({
@@ -188,6 +231,90 @@ const adminAuditRoute = createRoute({
   component: AdminAuditPage,
 });
 
+const adminAnalyticsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'analytics',
+  component: AdminAnalyticsPage,
+});
+
+const adminModerationRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'moderation',
+  component: AdminModerationPage,
+});
+
+const adminBillingRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'billing',
+  component: AdminBillingPage,
+});
+
+const adminOperationsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'operations',
+  component: AdminOpsPage,
+});
+
+const adminFamilyDetailRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'families/$id',
+  component: AdminFamilyDetailPage,
+});
+
+const adminMediaRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'media',
+  component: AdminMediaPage,
+});
+
+const adminCampaignsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'campaigns',
+  component: AdminCampaignsPage,
+});
+
+const adminSecurityRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'security',
+  component: AdminSecurityPage,
+});
+
+const adminPipelineRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'pipeline',
+  component: AdminPipelinePage,
+});
+
+const adminComplianceRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'compliance',
+  component: AdminCompliancePage,
+});
+
+const adminOrdersRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'print-orders',
+  component: AdminOrdersPage,
+});
+
+const adminReportsSchedRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'reportsched',
+  component: AdminScheduledReportsPage,
+});
+
+const adminLocalisationRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'localisation',
+  component: AdminLocalisationPage,
+});
+
+const reportSnapshotRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/report/$token',
+  component: () => <ReportSnapshotPage />,
+});
+
 const adminResourceRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '$resource',
@@ -286,6 +413,24 @@ const whatsAppRoute = createRoute({
   component: () => <WhatsAppPage />,
 });
 
+const voiceStudioRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'voice',
+  component: () => <VoiceStudioPage />,
+});
+
+const archiveRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'archive',
+  component: () => <ArchivePage />,
+});
+
+const eventsRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'events',
+  component: () => <EventsPage />,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   homeRoute,
@@ -293,6 +438,10 @@ const routeTree = rootRoute.addChildren([
   storiesRoute,
   memoryBooksRoute,
   loginRoute,
+  resetPasswordRoute,
+  verifyEmailRoute,
+  guestRoute,
+  wallRoute,
   aboutRoute,
   pricingRoute,
   checkoutRoute,
@@ -303,6 +452,7 @@ const routeTree = rootRoute.addChildren([
   ...infoRoutes,
   firstMemoryRoute,
   publicBookRoute,
+  reportSnapshotRoute,
   adminLoginRoute,
   adminRoute.addChildren([
     adminIndexRoute,
@@ -310,6 +460,19 @@ const routeTree = rootRoute.addChildren([
     adminBooksRoute,
     adminStorageRoute,
     adminAuditRoute,
+    adminAnalyticsRoute,
+    adminModerationRoute,
+    adminBillingRoute,
+    adminOperationsRoute,
+    adminFamilyDetailRoute,
+    adminMediaRoute,
+    adminCampaignsRoute,
+    adminSecurityRoute,
+    adminPipelineRoute,
+    adminComplianceRoute,
+    adminOrdersRoute,
+    adminReportsSchedRoute,
+    adminLocalisationRoute,
     adminResourceRoute,
   ]),
   dashboardRoute.addChildren([
@@ -326,6 +489,9 @@ const routeTree = rootRoute.addChildren([
     inviteRoute,
     settingsRoute,
     whatsAppRoute,
+    voiceStudioRoute,
+    archiveRoute,
+    eventsRoute,
   ]),
   notFoundRoute,
 ]);

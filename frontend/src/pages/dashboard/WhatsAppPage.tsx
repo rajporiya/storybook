@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import { useRouterState } from '@tanstack/react-router';
 import { useDashboard } from '../../dashboard/context';
 import { api } from '../../dashboard/api';
+import { connectRealtime } from '../../dashboard/realtime';
 import { Avatar } from '../../dashboard/components';
 import { MessageIcon, SearchIcon, UsersIcon, XIcon } from '../../dashboard/icons';
 import './whatsapp.css';
@@ -142,9 +143,12 @@ export function WhatsAppPage() {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [error, setError] = useState('');
+  const [typingUsers, setTypingUsers] = useState<{ userId: string; name: string; chat: string }[]>([]);
+  const [onlineIds, setOnlineIds] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const activeChatRef = useRef(activeChat);
 
   const loadConversations = useCallback(async () => {
     try {
@@ -191,6 +195,53 @@ export function WhatsAppPage() {
     const timer = window.setInterval(() => void loadMessages(activeChat, true), 3500);
     return () => window.clearInterval(timer);
   }, [activeChat, loadMessages]);
+
+  useEffect(() => {
+    activeChatRef.current = activeChat;
+  }, [activeChat]);
+
+  // Realtime chat: instant messages, typing indicators and online presence over Socket.IO.
+  useEffect(() => {
+    const socket = connectRealtime();
+    if (!socket) return;
+    const onMessage = (payload: { chat?: string; message?: ChatMessage & { mine?: boolean } }) => {
+      if (!payload?.message || !payload.chat) return;
+      if (payload.chat === activeChatRef.current) {
+        setMessages((current) => (current.some((item) => item.id === payload.message!.id) ? current : [...current, payload.message as ChatMessage]));
+      }
+      void loadConversations();
+    };
+    const onTyping = (payload: { userId?: string; name?: string; chat?: string; typing?: boolean }) => {
+      if (!payload?.userId || payload.userId === overview?.me.id) return;
+      setTypingUsers((current) => {
+        const rest = current.filter((entry) => entry.userId !== payload.userId);
+        return payload.typing ? [...rest, { userId: payload.userId!, name: payload.name ?? 'Someone', chat: payload.chat ?? 'group' }] : rest;
+      });
+    };
+    const onPresence = (payload: { members?: { userId: string }[] }) => {
+      setOnlineIds((payload.members ?? []).map((member) => member.userId));
+    };
+    socket.on('chat:message', onMessage);
+    socket.on('typing', onTyping);
+    socket.on('presence', onPresence);
+    return () => {
+      socket.off('chat:message', onMessage);
+      socket.off('typing', onTyping);
+      socket.off('presence', onPresence);
+    };
+  }, [loadConversations, overview?.me.id]);
+
+  // Broadcast typing while the draft changes (auto-clears after a short pause).
+  useEffect(() => {
+    const socket = connectRealtime();
+    if (!socket || !draft.trim()) return;
+    socket.emit('typing', { chat: activeChat, typing: true });
+    const timer = window.setTimeout(() => socket.emit('typing', { chat: activeChat, typing: false }), 1800);
+    return () => {
+      window.clearTimeout(timer);
+      socket.emit('typing', { chat: activeChat, typing: false });
+    };
+  }, [draft, activeChat]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -304,10 +355,11 @@ export function WhatsAppPage() {
         method: 'POST',
         body: JSON.stringify({ chat: activeChat, body, media: media ?? undefined }),
       });
-      setMessages((current) => [...current, payload.message]);
+      setMessages((current) => (current.some((item) => item.id === payload.message.id) ? current : [...current, payload.message]));
       setDraft('');
       setMedia(null);
       setEmojiOpen(false);
+      connectRealtime()?.emit('typing', { chat: activeChat, typing: false });
       void loadConversations();
       toast('Message sent');
       inputRef.current?.focus();
@@ -575,6 +627,20 @@ export function WhatsAppPage() {
                 </p>
               </div>
             )}
+            {activeChat === 'group' && onlineIds.length ? (
+              <div className="wa-day">
+                <span><span className="feat-online-dot" />{onlineIds.length} online now</span>
+              </div>
+            ) : activeChat !== 'group' && onlineIds.includes(activeChat) ? (
+              <div className="wa-day"><span><span className="feat-online-dot" />Online</span></div>
+            ) : null}
+            {typingUsers.filter((entry) => entry.chat === activeChat).length ? (
+              <div className="wa-day">
+                <span className="feat-typing">
+                  {typingUsers.filter((entry) => entry.chat === activeChat).map((entry) => entry.name.split(' ')[0]).join(', ')} typing…
+                </span>
+              </div>
+            ) : null}
             <div ref={messagesEndRef} />
           </div>
 

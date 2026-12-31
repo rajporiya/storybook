@@ -17,6 +17,14 @@ export interface IFamily extends Document {
   storageLimitMb?: number | null;
   members: IFamilyMember[];
   relations: Map<string, string>;
+  /** Billing state for subscription plans (lifetime one-time upgrades leave these empty). */
+  billingCycle?: 'lifetime' | 'monthly' | 'yearly' | null;
+  planStatus?: 'active' | 'cancelled' | 'past_due' | 'expired' | null;
+  planRenewsAt?: Date | null;
+  razorpaySubscriptionId?: string;
+  couponCode?: string;
+  /** Per-family feature flag overrides (key -> enabled). */
+  flags?: Map<string, boolean>;
   createdAt: Date;
 }
 
@@ -37,6 +45,12 @@ const FamilySchema = new Schema<IFamily>({
   storageLimitMb: { type: Number, default: null, min: 0 },
   members: { type: [FamilyMemberSchema], default: [] },
   relations: { type: Map, of: String, default: () => new Map() },
+  billingCycle: { type: String, enum: ['lifetime', 'monthly', 'yearly'], default: null },
+  planStatus: { type: String, enum: ['active', 'cancelled', 'past_due', 'expired'], default: null },
+  planRenewsAt: { type: Date, default: null },
+  razorpaySubscriptionId: { type: String, default: '' },
+  couponCode: { type: String, default: '' },
+  flags: { type: Map, of: Boolean, default: () => new Map() },
   createdAt: { type: Date, default: Date.now },
 });
 

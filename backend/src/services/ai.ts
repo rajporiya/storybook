@@ -175,3 +175,129 @@ export async function completeChat(messages: ChatMessage[], signal?: AbortSignal
   for await (const chunk of streamChat(messages, signal)) text += chunk;
   return text.trim();
 }
+
+export function aiEmbeddingModel() {
+  const provider = aiProvider();
+  return provider === 'openai' ? env.openaiEmbeddingModel : provider === 'gemini' ? env.geminiEmbeddingModel : '';
+}
+
+function cleanBase64(dataUrl: string) {
+  const match = /^data:([^;]+);base64,([\s\S]+)$/i.exec(String(dataUrl ?? '').trim());
+  if (!match) return null;
+  return { mimeType: match[1].toLowerCase(), base64: match[2].replace(/\s+/g, '') };
+}
+
+/**
+ * Transcribe a voice note using whichever AI provider is configured.
+ * OpenAI uses the audio transcriptions endpoint; Gemini uses inline audio.
+ */
+export async function transcribeAudio(input: {
+  audio: string;
+  mimeType?: string;
+  prompt?: string;
+  signal?: AbortSignal;
+}): Promise<{ text: string; provider: AiProvider }> {
+  const provider = aiProvider();
+  if (!provider) throw new Error(aiUnavailableMessage());
+  const parsed = cleanBase64(input.audio);
+  const mimeType = input.mimeType || parsed?.mimeType || 'audio/webm';
+  const base64 = parsed?.base64 ?? '';
+  if (!base64) throw new Error('The recording could not be read. Please record it again.');
+
+  const instruction = [
+    input.prompt ? `Question being answered: ${input.prompt}` : '',
+    'Transcribe this family voice recording faithfully in its original language.',
+    'Use natural punctuation and paragraph breaks. Do not add commentary or translate.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  if (provider === 'openai') {
+    const buffer = Buffer.from(base64, 'base64');
+    const form = new FormData();
+    const extension = mimeType.includes('mp4') ? 'm4a' : mimeType.includes('mpeg') ? 'mp3' : mimeType.includes('ogg') ? 'ogg' : 'webm';
+    form.append('file', new Blob([buffer], { type: mimeType }), `voice-note.${extension}`);
+    form.append('model', env.openaiTranscribeModel);
+    form.append('response_format', 'json');
+    if (input.prompt) form.append('prompt', input.prompt.slice(0, 200));
+
+    const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.openaiApiKey}` },
+      body: form,
+      signal: input.signal,
+    });
+    if (!response.ok) throw await providerError(response, 'OpenAI');
+    const payload = (await response.json()) as { text?: string };
+    const text = String(payload.text ?? '').trim();
+    if (!text) throw new Error('The recording was empty — please try speaking a little longer.');
+    return { text, provider };
+  }
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.geminiTranscribeModel)}:generateContent?key=${encodeURIComponent(env.geminiApiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: instruction }, { inlineData: { mimeType, data: base64 } }],
+          },
+        ],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 2048 },
+      }),
+      signal: input.signal,
+    },
+  );
+  if (!response.ok) throw await providerError(response, 'Gemini');
+  const payload = (await response.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const text = (payload.candidates?.[0]?.content?.parts ?? [])
+    .map((part) => part.text ?? '')
+    .join('')
+    .trim();
+  if (!text) throw new Error('The recording was empty — please try speaking a little longer.');
+  return { text, provider };
+}
+
+/** Embed one or more texts for semantic archive search. Returns vectors in input order. */
+export async function embedTexts(texts: string[], signal?: AbortSignal): Promise<number[][]> {
+  const provider = aiProvider();
+  if (!provider) throw new Error(aiUnavailableMessage());
+  const inputs = texts.map((text) => text.trim().slice(0, 6000) || ' ').slice(0, 64);
+  if (!inputs.length) return [];
+
+  if (provider === 'openai') {
+    const response = await fetch('https://api.openai.com/v1/embeddings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.openaiApiKey}` },
+      body: JSON.stringify({ model: env.openaiEmbeddingModel, input: inputs }),
+      signal,
+    });
+    if (!response.ok) throw await providerError(response, 'OpenAI');
+    const payload = (await response.json()) as { data?: Array<{ embedding?: number[]; index?: number }> };
+    const rows = [...(payload.data ?? [])].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+    return rows.map((row) => row.embedding ?? []);
+  }
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.geminiEmbeddingModel)}:batchEmbedContents?key=${encodeURIComponent(env.geminiApiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requests: inputs.map((text) => ({
+          model: `models/${env.geminiEmbeddingModel}`,
+          content: { parts: [{ text }] },
+        })),
+      }),
+      signal,
+    },
+  );
+  if (!response.ok) throw await providerError(response, 'Gemini');
+  const payload = (await response.json()) as { embeddings?: Array<{ values?: number[] }> };
+  return (payload.embeddings ?? []).map((row) => row.values ?? []);
+}
