@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router';
+
 type BrandProps = {
   href?: string;
   tone?: 'dark' | 'light';
@@ -6,7 +8,7 @@ type BrandProps = {
 /** New public-site brand mark + wordmark (separate from the old navbar logo). */
 export function Brand({ href = '/home', tone = 'dark' }: BrandProps) {
   return (
-    <a className={`ps-brand ps-brand-${tone}`} href={href} aria-label="StoryBook home">
+    <Link className={`ps-brand ps-brand-${tone}`} to={href} aria-label="StoryBook home">
       <span className="ps-brand-mark" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 7.3C10.2 6 7.8 5.4 4.8 5.5v11.2c3-.1 5.4.5 7.2 1.8 1.8-1.3 4.2-1.9 7.2-1.8V5.5c-3-.1-5.4.5-7.2 1.8Z" />
@@ -15,6 +17,6 @@ export function Brand({ href = '/home', tone = 'dark' }: BrandProps) {
         </svg>
       </span>
       <span className="ps-brand-name">StoryBook</span>
-    </a>
+    </Link>
   );
 }

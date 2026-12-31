@@ -307,6 +307,8 @@ body {
 }
 
 .static-page .price-card.is-featured {
+  background: var(--ink);
+  color: #ffffff;
   border-color: transparent;
   box-shadow: 0 32px 64px -38px rgba(15, 23, 42, 0.65);
 }

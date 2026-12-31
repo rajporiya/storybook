@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useRouterState } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { footerCols } from './data';
 import { Logo, MenuIcon, XIcon, AppBadges } from './ui';
 
@@ -100,38 +100,38 @@ export function Header() {
         <Logo href="/" />
         <nav className="anc-nav" aria-label="Main">
           {nav.map((item) => (
-            <a
+            <Link
               className={`anc-nav-link${isActive(item.href) ? ' is-active' : ''}`}
-              href={item.href}
+              to={item.href}
               key={item.label}
               aria-current={isActive(item.href) ? 'page' : undefined}
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className="anc-header-actions">
           {signedIn ? (
             <>
-              <a
+              <Link
                 className={`anc-login${isFamilyActive ? ' is-active' : ''}`}
-                href="/dashboard/our-family"
+                to="/dashboard/our-family"
                 aria-current={isFamilyActive ? 'page' : undefined}
               >
                 My Family
-              </a>
-              <a className="anc-header-cta" href="/dashboard/our-family">
+              </Link>
+              <Link className="anc-header-cta" to="/dashboard/our-family">
                 Open Dashboard
-              </a>
+              </Link>
             </>
           ) : (
             <>
-              <a className="anc-login" href="/login">
+              <Link className="anc-login" to="/login">
                 Log In
-              </a>
-              <a className="anc-header-cta" href="/signup">
+              </Link>
+              <Link className="anc-header-cta" to="/signup">
                 Start For Free
-              </a>
+              </Link>
             </>
           )}
           <button
@@ -157,31 +157,31 @@ export function Header() {
             </div>
             <div className="anc-menu-links">
               {nav.map((item) => (
-                <a
+                <Link
                   className={`anc-menu-link${isActive(item.href) ? ' is-active' : ''}`}
-                  href={item.href}
+                  to={item.href}
                   key={item.label}
                   onClick={() => setOpen(false)}
                   aria-current={isActive(item.href) ? 'page' : undefined}
                 >
                   <span className="anc-menu-dot" style={{ ['--dot' as string]: item.dot }} />
                   {item.label}
-                </a>
+                </Link>
               ))}
             </div>
             <div className="anc-menu-actions">
               {signedIn ? (
-                <a className="anc-menu-signup" href="/dashboard/our-family" onClick={() => setOpen(false)}>
+                <Link className="anc-menu-signup" to="/dashboard/our-family" onClick={() => setOpen(false)}>
                   Open Dashboard
-                </a>
+                </Link>
               ) : (
                 <>
-                  <a className="anc-menu-login" href="/login">
+                  <Link className="anc-menu-login" to="/login">
                     Log In
-                  </a>
-                  <a className="anc-menu-signup" href="/signup">
+                  </Link>
+                  <Link className="anc-menu-signup" to="/signup">
                     Start For Free
-                  </a>
+                  </Link>
                 </>
               )}
             </div>

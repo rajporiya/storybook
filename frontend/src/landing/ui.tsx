@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 
 /* ------------------------------------------------------------------ */
 /* Shared paused state (ring + marquees)                              */
@@ -122,10 +123,10 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ href = '#top' }: { href?: string }) {
   return (
-    <a className="anc-logo" aria-label="StoryBook home" href={href}>
+    <Link className="anc-logo" aria-label="StoryBook home" to={href}>
       <LogoMark className="anc-logo-mark" />
       StoryBook
-    </a>
+    </Link>
   );
 }
 

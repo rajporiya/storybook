@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useRouterState } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { Brand } from './Brand';
 import { ArrowRight, Close, Menu } from './icons';
 
 const navLinks = [
   { label: 'Home', href: '/home' },
-  { label: 'About', href: '/about-us' },
+  { label: 'About', href: '/about' },
   { label: 'Our Stories', href: '/stories' },
   { label: 'Memory Books', href: '/memory-books' },
   { label: 'Pricing', href: '/pricing' },
@@ -62,37 +62,37 @@ export function NewNav() {
             {navLinks.map((item) => {
               const active = isActive(item.href);
               return (
-                <a
+                <Link
                   key={item.href}
                   className={`ps-nav-link${active ? ' is-active' : ''}`}
-                  href={item.href}
+                  to={item.href}
                   aria-current={active ? 'page' : undefined}
                 >
                   {item.label}
-                </a>
+                </Link>
               );
             })}
           </nav>
 
           <div className="ps-nav-actions">
             {signedIn ? (
-              <a className="ps-nav-cta" href="/dashboard/our-family">
+              <Link className="ps-nav-cta" to="/dashboard/our-family">
                 Open dashboard
                 <span className="ps-nav-cta-tile" aria-hidden="true">
                   <ArrowRight size={15} />
                 </span>
-              </a>
+              </Link>
             ) : (
               <>
-                <a className="ps-nav-login" href="/home/login">
+                <Link className="ps-nav-login" to="/login">
                   Log in
-                </a>
-                <a className="ps-nav-cta" href="/home/signup">
+                </Link>
+                <Link className="ps-nav-cta" to="/signup">
                   Start for free
                   <span className="ps-nav-cta-tile" aria-hidden="true">
                     <ArrowRight size={15} />
                   </span>
-                </a>
+                </Link>
               </>
             )}
 
@@ -114,32 +114,32 @@ export function NewNav() {
             {navLinks.map((item) => {
               const active = isActive(item.href);
               return (
-                <a
+                <Link
                   key={item.href}
                   className={`ps-nav-mobile-link${active ? ' is-active' : ''}`}
-                  href={item.href}
+                  to={item.href}
                   onClick={() => setOpen(false)}
                   aria-current={active ? 'page' : undefined}
                 >
                   {item.label}
                   <ArrowRight size={16} />
-                </a>
+                </Link>
               );
             })}
           </nav>
           <div className="ps-nav-mobile-actions">
             {signedIn ? (
-              <a className="ps-nav-cta ps-nav-mobile-cta" href="/dashboard/our-family" onClick={() => setOpen(false)}>
+              <Link className="ps-nav-cta ps-nav-mobile-cta" to="/dashboard/our-family" onClick={() => setOpen(false)}>
                 Open dashboard
-              </a>
+              </Link>
             ) : (
               <>
-                <a className="ps-btn ps-btn-ghost ps-nav-mobile-btn" href="/home/login" onClick={() => setOpen(false)}>
+                <Link className="ps-btn ps-btn-ghost ps-nav-mobile-btn" to="/login" onClick={() => setOpen(false)}>
                   Log in
-                </a>
-                <a className="ps-btn ps-btn-primary ps-nav-mobile-btn" href="/home/signup" onClick={() => setOpen(false)}>
+                </Link>
+                <Link className="ps-btn ps-btn-primary ps-nav-mobile-btn" to="/signup" onClick={() => setOpen(false)}>
                   Start for free
-                </a>
+                </Link>
               </>
             )}
           </div>
